@@ -144,11 +144,24 @@ public static class RegistrosEndpoints
             if (esExterna)
             {
                 numeroFactura = p.FacturaId[Softland.PrefijoId.Length..];
-                var cfg = Softland.Leer(cn);
-                if (cfg is null) return Results.BadRequest(new { mensaje = "No hay credenciales de SoftlandERP registradas." });
-                string? moneda;
-                try { moneda = Softland.MonedaFactura(cfg, config["Jwt:Llave"] ?? "", numeroFactura); }
-                catch (Exception ex) { return Results.Json(new { mensaje = "SoftlandERP: " + ex.Message }, statusCode: 502); }
+                string? moneda = null;
+                // 1) Réplica del agente: la nube nunca se conecta al SQL del cliente.
+                foreach (var c in ReplicaDocumentos.Lista(cn) ? ReplicaDocumentos.CompaniasAgente(cn) : [])
+                    if (ReplicaDocumentos.Facturas(cn, c).FirstOrDefault(f => f.Factura.Id == p.FacturaId) is { } replica)
+                    { moneda = replica.Factura.Moneda; break; }
+                // 2) Conexiones directas 1 y 2.
+                if (moneda is null)
+                {
+                    var fuentes = new[] { Softland.Leer(cn), Softland.Leer(cn, Softland.Fuente2) }
+                        .Where(f => f is not null).Select(f => f!).ToList();
+                    if (fuentes.Count == 0)
+                        return Results.BadRequest(new { mensaje = "La factura no está en la réplica del agente y no hay credenciales de SoftlandERP registradas." });
+                    for (var i = 0; i < fuentes.Count && moneda is null; i++)
+                    {
+                        try { moneda = Softland.MonedaFactura(fuentes[i], config["Jwt:Llave"] ?? "", numeroFactura); }
+                        catch (Exception ex) { if (i == fuentes.Count - 1) return Results.Json(new { mensaje = "SoftlandERP: " + ex.Message }, statusCode: 502); }
+                    }
+                }
                 if (moneda is null) return Results.BadRequest(new { mensaje = "La factura indicada no existe en SoftlandERP." });
                 monedaFactura = moneda;
             }

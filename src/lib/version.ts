@@ -1,5 +1,5 @@
 /** Control de versiones de la aplicación. Actualizar en cada entrega. */
-export const APP_VERSION = "1.38.92";
+export const APP_VERSION = "1.38.93";
 export const APP_FECHA_VERSION = "2026-11-21";
 export const APP_NOMBRE = "Aplix Cash Flow Insights";
 
@@ -12,6 +12,7 @@ export interface EntradaVersion {
 
 /** Historial de versiones mostrado en el pie del menú lateral. */
 export const HISTORIAL_VERSIONES: EntradaVersion[] = [
+  { version: "1.38.93", fecha: "2026-11-30", cambios: ["Pagos recibidos: el registro de pagos de facturas Softland busca primero en la réplica del agente y luego en las conexiones directas 1 y 2. API 1.38.86."] },
   { version: "1.38.92", fecha: "2026-11-21", cambios: ["Movimientos registrados: filtro múltiple de Tipo y coincidencias de documentos de proveedores y pagos recibidos, distinguiendo vínculos existentes de sugerencias. Solo web."] },
   { version: "1.38.91", fecha: "2026-11-21", cambios: ["Movimientos bancarios: los filtros de banco, moneda y fechas se trasladan dentro de la tarjeta Movimientos registrados. Solo web."] },
   { version: "1.38.90", fecha: "2026-11-21", cambios: ["Información → Movimientos bancarios: movimientos por banco y fechas, y las cargas de estado de cuenta para conciliar cobros y erogaciones en tarjetas contraíbles. Solo web."] },

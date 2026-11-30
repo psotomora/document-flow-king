@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## 1.38.93 - 2026-11-30
+
+- Registro de pagos recibidos de facturas Softland: se busca la factura primero en la réplica del agente y luego en las conexiones directas 1 y 2, evitando el error «La factura indicada no existe en SoftlandERP».
+- API 1.38.86; sin SQL.
+
 ## 1.38.92 - 2026-11-21
 
 - Movimientos registrados: filtro de Tipo con selección múltiple de créditos y débitos, persistido por usuario y aplicado a la tabla y sus totales.
