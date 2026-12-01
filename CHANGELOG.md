@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## 1.38.96 - 2026-12-01
+
+- Saldos por banco: las tarjetas son más compactas y las cuentas con saldo 0 ya no se muestran.
+
 ## 1.38.95 - 2026-12-01
 
 - La API puede instalarse y actualizarse como servicio de Windows `FlujoEfectivoApi` con NSSM, escuchando localmente en el puerto 5080; IIS conserva el proxy `/api`.

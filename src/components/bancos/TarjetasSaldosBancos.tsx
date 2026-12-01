@@ -1,49 +1,45 @@
 import { useMemo } from "react";
 import { filtrarPorCompania, useApp } from "@/contexto/AppContexto";
-import type { Moneda } from "@/data/tipos";
-import { calcularSaldosPorBanco } from "@/lib/calculos";
+import { saldosBancosVisibles, tarjetasSaldoBanco } from "@/lib/saldos-bancos-visibles";
 import { formatearMoneda } from "@/lib/formato";
 
-const MONEDAS: Moneda[] = ["USD", "CRC"];
-
-/** Saldo disponible por cuenta bancaria activa, con el mismo cálculo de la pantalla Bancos. */
+/** Saldo disponible por cuenta bancaria activa; se omiten las cuentas con saldo 0. */
 export function TarjetasSaldosBancos() {
   const { bancos, pagos, erogaciones, transferencias, companiaActiva } = useApp();
-  const visibles = filtrarPorCompania(bancos, companiaActiva).filter((b) => b.activo);
 
-  const saldos = useMemo(
-    () => ({
-      USD: calcularSaldosPorBanco(visibles, pagos, erogaciones, "USD", transferencias),
-      CRC: calcularSaldosPorBanco(visibles, pagos, erogaciones, "CRC", transferencias),
-    }),
+  const tarjetas = useMemo(() => {
+    const visibles = filtrarPorCompania(bancos, companiaActiva).filter((b) => b.activo);
+    return tarjetasSaldoBanco(saldosBancosVisibles(visibles, pagos, erogaciones, transferencias));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [bancos, pagos, erogaciones, transferencias, companiaActiva],
-  );
+  }, [bancos, pagos, erogaciones, transferencias, companiaActiva]);
 
-  if (visibles.length === 0) return null;
+  if (tarjetas.length === 0) return null;
 
   return (
-    <section aria-label="Saldos por banco" className="space-y-2">
-      <h2 className="text-sm font-semibold text-foreground">Saldos por banco</h2>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {visibles.map((b) => (
-          <div key={b.id} className="min-w-0 rounded-lg border border-border bg-card p-4">
-            <p className="truncate text-xs font-medium tracking-wide text-muted-foreground uppercase" title={b.nombre}>
-              {b.nombre}
+    <section aria-label="Saldos por banco" className="space-y-1.5">
+      <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Saldos por banco</h2>
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {tarjetas.map((t) => (
+          <div key={t.bancoId} className="min-w-0 rounded-md border border-border bg-card px-2.5 py-1.5">
+            <p className="truncate text-[11px] font-medium uppercase tracking-wide text-muted-foreground" title={t.nombre}>
+              {t.nombre}
             </p>
-            <div className="mt-2 space-y-2">
-              {MONEDAS.map((m) => {
-                const s = saldos[m].find((x) => x.bancoId === b.id);
-                if (!s) return null;
-                const sinMovimiento =
-                  s.saldoInicial === 0 && s.pagosRecibidos === 0 && s.erogaciones === 0 && s.transferencias === 0;
-                if (sinMovimiento) return null;
+            <div className="mt-0.5 space-y-0.5">
+              {t.monedas.map((s) => {
+                const detalle = [
+                  `Créd. ${formatearMoneda(s.pagosRecibidos, s.moneda)}`,
+                  `Déb. ${formatearMoneda(s.erogaciones, s.moneda)}`,
+                  s.transferencias !== 0 ? `Transf. ${formatearMoneda(s.transferencias, s.moneda)}` : "",
+                ]
+                  .filter(Boolean)
+                  .join(" · ");
                 return (
-                  <div key={m}>
-                    <p className="font-mono text-lg font-semibold tabular-nums">{formatearMoneda(s.saldoNeto, m)}</p>
-                    <p className="text-xs text-muted-foreground">
-                      Créditos {formatearMoneda(s.pagosRecibidos, m)} · Débitos {formatearMoneda(s.erogaciones, m)}
-                      {s.transferencias !== 0 ? ` · Transf. ${formatearMoneda(s.transferencias, m)}` : ""}
+                  <div key={s.moneda} className="min-w-0">
+                    <p className="font-mono text-sm font-semibold tabular-nums">
+                      {formatearMoneda(s.saldoNeto, s.moneda)}
+                    </p>
+                    <p className="truncate text-[11px] text-muted-foreground" title={detalle}>
+                      {detalle}
                     </p>
                   </div>
                 );
