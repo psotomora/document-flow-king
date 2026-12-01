@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/command";
 import type { ContextoSinDocumento, Movimiento } from "@/components/erogaciones/ConciliacionErogaciones";
 import { DialogoErogacion } from "@/components/erogaciones/DialogoErogacion";
+import { TarjetasSaldosBancos } from "@/components/bancos/TarjetasSaldosBancos";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { EncabezadoPagina } from "@/components/comunes/EncabezadoPagina";
@@ -196,6 +197,8 @@ function PaginaErogaciones() {
           </div>
         </div>
       </div>
+
+      <TarjetasSaldosBancos />
 
       {puedeEditar ? (
         <div className="flex justify-end">

@@ -33,6 +33,8 @@ import { formatearFecha, formatearMoneda, formatearNumero } from "@/lib/formato"
 import { montoPagoEnMonedaFactura } from "@/lib/calculos";
 import { exportarExcel } from "@/lib/exportar";
 import { DialogoPago } from "@/components/pagos/DialogoPago";
+import { DialogoDeposito } from "@/components/pagos/DialogoDeposito";
+import { TarjetasSaldosBancos } from "@/components/bancos/TarjetasSaldosBancos";
 import { Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/pagos")({
@@ -76,6 +78,8 @@ function PaginaPagos() {
 
   const facturasVisibles = filtrarPorCompania(facturasCalculadas, companiaActiva);
   const idsVisibles = new Set(facturasVisibles.map((f) => f.id));
+  /** Los depósitos no tienen factura: se muestran según la compañía de su banco. */
+  const idsBancosVisibles = new Set(filtrarPorCompania(bancos, companiaActiva).map((b) => b.id));
   const [banco, setBanco] = useFiltroGuardado("pagos", "banco", "todos");
   const [busqueda, setBusqueda] = useFiltroGuardado("pagos", "busqueda", "");
   const [periodo, setPeriodo] = useFiltroGuardado<PeriodoFecha>("pagos", "periodo", "rango");
@@ -89,7 +93,9 @@ function PaginaPagos() {
   const filas = useMemo(
     () =>
       pagos
-        .filter((p) => idsVisibles.has(p.facturaId))
+        .filter((p) =>
+          p.facturaId ? idsVisibles.has(p.facturaId) : idsBancosVisibles.has(p.bancoId),
+        )
         .filter((p) => banco === "todos" || p.bancoId === banco)
         .filter((p) => {
           return fechaEnPeriodo(p.fecha, periodo, hoy, fechaInicio, fechaFin);
@@ -105,9 +111,9 @@ function PaginaPagos() {
                 : 0,
           };
         })
-        .filter(({ factura }) =>
+        .filter(({ factura, pago }) =>
           texto
-            ? `${factura?.numero ?? ""} ${factura?.cliente ?? ""}`.toLowerCase().includes(texto)
+            ? `${factura?.numero ?? ""} ${factura?.cliente ?? ""} ${pago.referencia ?? ""} ${pago.facturaId ? "" : "depósito"}`.toLowerCase().includes(texto)
             : true,
         ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -168,6 +174,7 @@ function PaginaPagos() {
                 `Total CRC: ${formatearMoneda(totales.CRC, "CRC")}`,
               ]}
             />
+            {puedeEditar ? <DialogoDeposito /> : null}
             {puedeEditar ? (
               <DialogoPago
                 key={mostrarPagadas ? "con-pagadas" : "solo-pendientes"}
@@ -239,6 +246,8 @@ function PaginaPagos() {
         ))}
       </div>
 
+      <TarjetasSaldosBancos />
+
       <div className="flex justify-end">
         <SelectorFilas id="filas-pagos" filas={filasVisibles} onCambio={establecerFilas} />
       </div>
@@ -267,7 +276,7 @@ function PaginaPagos() {
             {filas.map(({ pago, factura, aplicado }) => (
               <TableRow key={pago.id}>
                 <TableCell className="whitespace-nowrap">{formatearFecha(pago.fecha)}</TableCell>
-                <TableCell className="font-medium">{factura?.numero ?? "—"}</TableCell>
+                <TableCell className="font-medium">{factura?.numero ?? (pago.facturaId ? "—" : "Depósito")}</TableCell>
                 <TableCell>{factura?.cliente ?? "—"}</TableCell>
                 <TableCell>{bancos.find((b) => b.id === pago.bancoId)?.nombre ?? "—"}</TableCell>
                 <TableCell className="text-right font-mono tabular-nums">

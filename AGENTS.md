@@ -35,3 +35,4 @@ Receivable projections use calcularSaldoProyectado with the same calculated invo
 - Single-session login lives in Seguridad/SesionUnica.cs so a second login gets 409 and never displaces the first.
 - Payable payment marks own a linked erogation; create/update/reversal and audit share one locked transaction, and edits go through the payable dialog to prevent bank/document divergence.
 - Registered bank movement findings use movimientos-hallazgos to distinguish existing links from company/currency-scoped suggestions; they never apply payments or create records.
+- Bank deposits are Pago rows with no invoice (FacturaId empty, Metodo "Depósito", AplicaFactura=0) so bank balances, tenant bank scoping and reports reuse the payment path without SQL changes; bank balance cards use TarjetasSaldosBancos (calcularSaldosPorBanco) to match the Bancos screen.

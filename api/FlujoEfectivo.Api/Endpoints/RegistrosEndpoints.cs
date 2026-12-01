@@ -137,6 +137,24 @@ public static class RegistrosEndpoints
             if (!ctx.User.PuedeEditar()) return SinPermiso();
             using var cn = db.Abrir();
 
+            // Depósito: crédito a la cuenta sin factura (el filtro /api valida el banco del inquilino).
+            if (string.IsNullOrWhiteSpace(p.FacturaId))
+            {
+                if (p.Monto <= 0) return Results.BadRequest(new { mensaje = "El monto debe ser mayor que cero." });
+                if (cn.ExecuteScalar<int>("SELECT COUNT(1) FROM flujo.CuentaBancaria WHERE CuentaBancariaId=@id", new { id = Id(p.BancoId) }) == 0)
+                    return Results.BadRequest(new { mensaje = "La cuenta bancaria indicada no existe." });
+                var idDeposito = cn.ExecuteScalar<int>(
+                    """
+                    INSERT INTO flujo.Pago (FacturaId, FacturaExterna, CuentaBancariaId, Fecha, Moneda, Monto, TipoCambioOperacion, Metodo, Referencia, AplicaFactura)
+                    OUTPUT INSERTED.PagoId
+                    VALUES (NULL, NULL, @BancoId, @Fecha, @Moneda, @Monto, NULL, N'Depósito', @Referencia, 0)
+                    """,
+                    new { BancoId = Id(p.BancoId), Fecha = DateTime.Parse(p.Fecha), p.Moneda, p.Monto, p.Referencia });
+                Db.Auditar(cn, ctx.User.UsuarioId(), ctx.User.NombreUsuario(), "Pagos",
+                    p.Referencia ?? "Depósito", "Creación", valorNuevo: $"{p.Moneda} {p.Monto} · Depósito");
+                return Results.Ok(new { id = idDeposito.ToString() });
+            }
+
             // La factura puede ser propia (FacturaId numérico) o de SoftlandERP (prefijo "sl:").
             var esExterna = p.FacturaId.StartsWith(Softland.PrefijoId, StringComparison.Ordinal);
             string numeroFactura;

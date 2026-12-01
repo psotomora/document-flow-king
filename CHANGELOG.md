@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## 1.38.94 - 2026-11-30
+
+- Pagos recibidos: botón Depósito que registra un crédito a una cuenta bancaria sin factura asociada.
+- Pagos recibidos (debajo de los totales) y Erogaciones (antes de Conciliar estado de cuenta): tarjetas con el saldo disponible por banco y sus créditos, débitos y transferencias.
+- API 1.38.87; sin SQL.
+
 ## 1.38.93 - 2026-11-30
 
 - Registro de pagos recibidos de facturas Softland: se busca la factura primero en la réplica del agente y luego en las conexiones directas 1 y 2, evitando el error «La factura indicada no existe en SoftlandERP».
