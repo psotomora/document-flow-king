@@ -32,6 +32,11 @@ export function empaquetarApi(raiz = process.cwd(), publicar = spawnSync) {
           !/\.(?:pfx|p12|pem|key|lic|sql)$/.test(archivo);
       },
     });
+    for (const script of ["instalar-servicio-api.ps1", "actualizar-servicio-api.ps1"]) {
+      const origen = join(raiz, "scripts/windows", script);
+      if (!existsSync(origen)) throw new Error(`Falta scripts/windows/${script}. No se creó un ZIP nuevo.`);
+      cpSync(origen, join(contenido, script));
+    }
     const windows = process.platform === "win32";
     const resultado = windows
       ? spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command",
@@ -56,7 +61,7 @@ export function empaquetarApi(raiz = process.cwd(), publicar = spawnSync) {
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
     console.log(`[package:api] Paquete creado: ${empaquetarApi()}`);
-    console.log("Solo API; sin web ni SQL. Conserve los appsettings y el web.config existentes en IIS. El paquete no incluye configuración, credenciales ni certificados.");
+    console.log("Solo API; sin web ni SQL. Incluye instalación y actualización como servicio NSSM. Conserve appsettings.Production.json; el paquete no incluye configuración, credenciales ni certificados.");
   } catch (error) {
     console.error(`[package:api] ${error instanceof Error ? error.message : String(error)}`);
     process.exitCode = 1;

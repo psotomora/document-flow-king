@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## 1.38.95 - 2026-12-01
+
+- La API puede instalarse y actualizarse como servicio de Windows `FlujoEfectivoApi` con NSSM, escuchando localmente en el puerto 5080; IIS conserva el proxy `/api`.
+- El paquete de API incluye scripts de migración desde IIS y actualización con detención, copia segura, arranque y comprobación de salud; conserva `appsettings*.json`, `web.config` y registros.
+- API 1.38.88. Preparar el paquete no altera producción: la migración solo ocurre al ejecutar el script en el servidor. Sin SQL ni cambios funcionales en la web.
+
 ## 1.38.94 - 2026-11-30
 
 - Pagos recibidos: botón Depósito que registra un crédito a una cuenta bancaria sin factura asociada.

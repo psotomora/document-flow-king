@@ -3,7 +3,7 @@
 Guía paso a paso para una primera publicación. El orden es:
 
 1. Base de datos en SQL Server
-2. API (.NET 8) en IIS
+2. API (.NET 8) como servicio de Windows e IIS como proxy
 3. Aplicación web (React / TanStack Start) en IIS
 4. Conectar la aplicación con la API y verificar
 
@@ -27,7 +27,7 @@ Nombres usados en la guía (cámbielos por los suyos):
 4. **Application Request Routing (ARR) 3.0**: https://www.iis.net/downloads/microsoft/application-request-routing
    Tras instalarlo: IIS Manager → clic en el **nodo del servidor** → *Application Request Routing Cache* → panel derecho *Server Proxy Settings…* → marcar **Enable proxy** → *Apply*.
 5. **Node.js 20 LTS** (para ejecutar la aplicación web): https://nodejs.org
-6. **NSSM** (para correr Node como servicio de Windows): https://nssm.cc/download → copie `nssm.exe` (carpeta `win64`) a `C:\Windows\System32`.
+6. **NSSM** (para correr Node y la API como servicios de Windows): https://nssm.cc/download → copie `nssm.exe` (carpeta `win64`) a `C:\Windows\System32`.
 7. **Git** (opcional, para clonar): https://git-scm.com/download/win
 
 En la máquina donde va a compilar (puede ser el mismo servidor) además necesita **.NET 8 SDK** (https://dotnet.microsoft.com/download/dotnet/8.0 → *SDK*).
@@ -68,7 +68,7 @@ Verifique que SQL Server acepta **autenticación mixta** (propiedades del servid
 
 ---
 
-## 2. Publicar la API en IIS
+## 2. Publicar la API como servicio de Windows
 
 ### 2.1 Obtener el código
 
@@ -113,119 +113,94 @@ dotnet publish -c Release -o C:\inetpub\FlujoEfectivoApi
 Debe quedar en `C:\inetpub\FlujoEfectivoApi` el archivo `FlujoEfectivo.Api.dll`, `web.config` y `appsettings.Production.json`.
 La publicación no copia `appsettings.Production.json`: esto evita sobrescribir accidentalmente la llave y las conexiones propias del servidor. En la primera instalación, créelo manualmente en esa carpeta con el contenido del apartado 2.2. En actualizaciones posteriores, conserve exactamente el archivo existente.
 
-### 2.3.1 Compilar y crear el ZIP automáticamente (desde 1.38.43)
+### 2.3.1 Compilar y crear el ZIP automáticamente
 
-Desde la **raíz** del proyecto, no desde la carpeta de la API:
+Desde la **raíz** del proyecto:
 
 ```powershell
 cd C:\github\document-flow-king
+git pull
 npm run package:api
 ```
 
-Requiere el SDK de .NET 8 en la computadora de desarrollo. El comando ejecuta
-`dotnet publish` en Release en una carpeta temporal nueva, verifica el resultado
-y crea `cashflow-api-1.38.43.zip` en la raíz. Windows utiliza PowerShell;
-Linux/macOS requiere `zip`. No hace falta ejecutar `build:api` antes.
+Requiere el SDK de .NET 8 en la computadora de desarrollo. El comando compila en
+Release en una carpeta temporal limpia y crea `cashflow-api-<versión>.zip`.
+El ZIP contiene la DLL, dependencias, la plantilla `web.config` y los scripts
+`instalar-servicio-api.ps1` y `actualizar-servicio-api.ps1`. No contiene
+`appsettings*.json`, credenciales, certificados, logs, SQL ni metadatos Git.
 
-El ZIP contiene directamente `FlujoEfectivo.Api.dll`, dependencias,
-`FlujoEfectivo.Api.deps.json`, `FlujoEfectivo.Api.runtimeconfig.json` y la
-plantilla `web.config`. **No contiene ningún `appsettings*.json`**, credenciales,
-archivos `.env`, certificados, licencias, logs, SQL ni metadatos Git.
-No guarde los ZIP generados en el repositorio.
+### 2.4 Ejecutar la API como servicio de Windows (recomendado)
 
-Para actualizar una API existente, haga un respaldo de su carpeta, extraiga el
-ZIP a una carpeta temporal nueva y conserve **todos los appsettings y el
-web.config existentes** del servidor. En PowerShell como administrador:
+La API usa Kestrel en `http://127.0.0.1:5080`. IIS no la hospeda dentro de un
+grupo de aplicaciones: conserva únicamente la regla `ApiReverseProxy` que envía
+`https://apps.aplix.cr/api/*` a ese puerto local. No es necesario abrir el
+puerto 5080 en el firewall cuando el acceso es mediante ese proxy.
 
-```powershell
-Import-Module WebAdministration
-Expand-Archive -Path C:\transferencias\cashflow-api-1.38.43.zip -DestinationPath C:\transferencias\api-1.38.43
-Stop-WebAppPool -Name "FlujoEfectivoApi"
-try {
-    robocopy C:\transferencias\api-1.38.43 C:\inetpub\FlujoEfectivoApi /E /XF web.config appsettings*.json
-    if ($LASTEXITCODE -ge 8) { throw "Error al copiar la API; revise la salida de robocopy." }
-} finally {
-    Start-WebAppPool -Name "FlujoEfectivoApi"
-}
-```
+#### Migrar la instalación actual desde IIS
 
-No use `/MIR`: borraría la configuración que no viene en el ZIP. En una
-instalación nueva, copie también la plantilla `web.config` y cree la
-configuración del apartado 2.2. Adapte el nombre del grupo de aplicaciones
-al que realmente usa la API en IIS; NSSM corresponde solo a la web.
+Estas acciones **solo afectan producción cuando se ejecutan en el servidor**.
+Descargar el código o generar el ZIP no modifica el servicio publicado.
 
-Verifique `https://apps.aplix.cr/api/salud`: la API sigue en **1.38.41**;
-**1.38.43 es la versión de la aplicación y del nombre del paquete**.
-Este cambio no añade código de API ni SQL. Si está completando la publicación
-de Fase 1 pendiente, debe ejecutar `database/18_agente_sincronizacion.sql`
-si aún no lo hizo. El paquete web sigue generándose con `npm run package:node`.
-
-### 2.4 Crear el grupo de aplicaciones
-
-IIS Manager → *Grupos de aplicaciones* → **Agregar grupo de aplicaciones…**
-
-- Nombre: `FlujoEfectivoApi`
-- Versión de .NET CLR: **Sin código administrado**
-- Modo de canalización: Integrada
-
-Luego clic derecho → *Configuración avanzada* → **Modo de inicio: AlwaysRunning** (opcional, evita el primer arranque lento).
-
-### 2.5 Crear el sitio
-
-IIS Manager → *Sitios* → **Agregar sitio web…**
-
-- Nombre del sitio: `FlujoEfectivoApi`
-- Grupo de aplicaciones: `FlujoEfectivoApi`
-- Ruta de acceso física: `C:\inetpub\FlujoEfectivoApi`
-- Enlace: tipo `http`, dirección IP *Todas las no asignadas*, **puerto 5080**, nombre de host vacío.
-
-Abra el puerto en el firewall si otros equipos consumirán la API directamente:
+1. Conserve `C:\inetpub\FlujoEfectivoApi\appsettings.Production.json`.
+2. Extraiga el ZIP nuevo en una carpeta aparte, por ejemplo
+   `C:\transferencias\api-1.38.88`.
+3. En PowerShell **como administrador**, registre primero la versión actualmente
+   instalada como servicio y detenga el sitio/grupo anterior de IIS:
 
 ```powershell
-New-NetFirewallRule -DisplayName "Flujo API 5080" -Direction Inbound -Protocol TCP -LocalPort 5080 -Action Allow
+cd C:\inetpub\FlujoEfectivoApi
+C:\transferencias\api-1.38.88\instalar-servicio-api.ps1 -MigrarDesdeIis
 ```
 
-### 2.6 Permisos de carpeta
+El script detiene, pero **no elimina**, el sitio y el grupo `FlujoEfectivoApi`.
+Si la API no responde, intenta restaurar el arranque anterior. Después actualice
+a la versión nueva:
 
 ```powershell
-icacls C:\inetpub\FlujoEfectivoApi /grant "IIS AppPool\FlujoEfectivoApi:(OI)(CI)RX" /T
-mkdir C:\inetpub\FlujoEfectivoApi\logs
-icacls C:\inetpub\FlujoEfectivoApi\logs /grant "IIS AppPool\FlujoEfectivoApi:(OI)(CI)M" /T
+cd C:\transferencias\api-1.38.88
+.\actualizar-servicio-api.ps1
+Invoke-RestMethod https://apps.aplix.cr/api/salud
 ```
 
-### 2.7 Probar la API
+La respuesta debe mostrar `versionApi: "1.38.88"`. En las próximas entregas solo
+será necesario extraer el ZIP y ejecutar `actualizar-servicio-api.ps1`.
 
-En el navegador del servidor: `http://localhost:5080/api/salud`
+#### Instalación nueva
 
-Debe devolver un JSON con `estado: "ok"`, la versión de la API y `operaciones.crearUsuarios: true`. Si muestra una versión anterior, IIS conserva una publicación previa. Detenga el grupo de aplicaciones, publique de nuevo y vuelva a iniciarlo:
+Copie el contenido del ZIP a `C:\inetpub\FlujoEfectivoApi`, cree el
+`appsettings.Production.json` del apartado 2.2 y ejecute:
 
 ```powershell
-Import-Module WebAdministration
-Stop-WebAppPool -Name "FlujoEfectivoApi"
-cd C:\document-flow-king\api\FlujoEfectivo.Api
-dotnet publish -c Release -o C:\inetpub\FlujoEfectivoApi
-Start-WebAppPool -Name "FlujoEfectivoApi"
-Invoke-RestMethod http://localhost:5080/api/salud
+cd C:\inetpub\FlujoEfectivoApi
+.\instalar-servicio-api.ps1
 ```
 
-No elimine `appsettings.Production.json`. Confirme que la salida indique `versionApi: 1.16.3` y `crearUsuarios: true` antes de probar la pantalla de usuarios.
+El servicio `FlujoEfectivoApi` queda con arranque automático, entorno Production
+y registros en `C:\inetpub\FlujoEfectivoApi\logs`. Puede controlarlo desde
+`services.msc` o con:
 
-Si aparece **HTTP 500.30 / 500.31** (la API no logra iniciar):
+```powershell
+nssm restart FlujoEfectivoApi
+nssm status FlujoEfectivoApi
+```
 
-Desde la versión 1.36.6 el `web.config` publicado ya trae `stdoutLogEnabled="true"` y errores detallados, así que el motivo queda escrito en disco.
+### 2.5 Actualizaciones posteriores
 
-1. Cree la carpeta `C:\inetpub\FlujoEfectivoApi\logs` y dé permiso de escritura a `IIS AppPool\FlujoEfectivoApi`.
-2. Reintente la petición y abra el archivo más reciente de `C:\inetpub\FlujoEfectivoApi\logs\stdout_*.log`: la última línea indica la causa exacta.
-3. La forma más rápida de verlo: `cd C:\inetpub\FlujoEfectivoApi` y ejecutar `dotnet FlujoEfectivo.Api.dll`; el error aparece en pantalla.
-4. Causas típicas:
-   - Falta `appsettings.Production.json` (se conserva entre publicaciones; si se borró, vuelva a crearlo con la cadena de conexión, `Jwt:Llave` y `Licencia`).
-   - JSON mal formado en `appsettings.Production.json` (una coma de más impide el arranque).
-   - Falta `Jwt:Llave` o tiene menos de 32 caracteres.
-   - ASP.NET Core Hosting Bundle ausente o desactualizado (instalar y `iisreset`).
-   - Cadena de conexión incorrecta o login SQL sin permisos.
-   - El grupo de aplicaciones no está en "Sin código administrado" o no tiene permiso de lectura sobre la carpeta.
-5. Después de corregir: `iisreset` o reinicie el grupo de aplicaciones y pruebe `http://flujoefectivo.local/api/salud`.
+El script de actualización sigue esta secuencia: detener servicio, copiar con
+`robocopy`, iniciar servicio y comprobar `/api/salud`. Conserva todos los
+`appsettings*.json`, el `web.config` y la carpeta `logs`; no usa `/MIR`.
 
+Si el inicio falla, revise `logs\servicio-error.log` y
+`logs\servicio-salida.log`. Para una prueba manual, detenga el servicio y
+ejecute desde la carpeta instalada:
+
+```powershell
+nssm stop FlujoEfectivoApi
+dotnet .\FlujoEfectivo.Api.dll
+```
+
+No deje simultáneamente activos el servicio y el sitio IIS antiguo en el puerto
+5080. El sitio principal que contiene el proxy `/api` debe permanecer activo.
 
 ---
 
@@ -484,7 +459,7 @@ Esto resuelve la conexión, pero no implementa aislamiento multitenant.
 
 1. IIS Manager → nodo del servidor → *Certificados de servidor* → importar el certificado (.pfx) o solicitar uno.
 2. En cada sitio → *Enlaces* → agregar `https` con el certificado.
-3. Actualice `Cors:Origenes` en `appsettings.Production.json` con la URL `https://...` y reinicie el grupo de aplicaciones de la API.
+3. Actualice `Cors:Origenes` en `appsettings.Production.json` con la URL `https://...` y reinicie el servicio de la API.
 4. Si la API está en otro origen, use su URL `https` en `VITE_API_URL` al compilar.
 
 ---
@@ -493,13 +468,14 @@ Esto resuelve la conexión, pero no implementa aislamiento multitenant.
 
 **API**
 
+Extraiga `cashflow-api-<versión>.zip` en una carpeta nueva y ejecute desde ella:
+
 ```powershell
-cd C:\document-flow-king
-git pull
-cd api\FlujoEfectivo.Api
-dotnet publish -c Release -o C:\inetpub\FlujoEfectivoApi
+.\actualizar-servicio-api.ps1
+Invoke-RestMethod https://apps.aplix.cr/api/salud
 ```
-(`appsettings.Production.json` se conserva porque está en el código fuente; si IIS bloquea archivos, detenga el grupo de aplicaciones antes de publicar y vuelva a iniciarlo.)
+
+El script conserva `appsettings.Production.json` y reinicia `FlujoEfectivoApi`.
 
 **Aplicación web**
 
@@ -566,7 +542,7 @@ una licencia nueva. El límite de usuarios impide activar usuarios adicionales.
 ## Fase 3 piloto: Pedidos (1.38.48)
 
 1. Ejecute `database/20_replica_pedidos.sql` después de los scripts 18 y 19. El modo inicial de todas las compañías es directa; no se altera Softland.
-2. Genere y despliegue los ZIP de aplicación y API (`npm run package:node`, `npm run package:api`). Detenga el servicio web y el AppPool correspondientes antes de copiar; conserve configuración de IIS y `appsettings*.json` de la API.
+2. Genere y despliegue los ZIP de aplicación y API (`npm run package:node`, `npm run package:api`). Detenga los servicios web y de API antes de copiar; conserve configuración de IIS y `appsettings*.json` de la API.
 3. Genere `npm run package:agente`, detenga el agente del cliente y copie los binarios conservando su `appsettings.json`. Agregue dentro de `Agente` el mapeo local (reemplace ID y esquema con los reales):
 
 ```json

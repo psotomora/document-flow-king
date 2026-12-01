@@ -15,6 +15,8 @@ function fixture(t) {
   };
   escribir(join(raiz, "package.json"), JSON.stringify({ version: "1.38.68" }));
   escribir(join(raiz, "api/FlujoEfectivo.Api/FlujoEfectivo.Api.csproj"), "<Project><PropertyGroup><Version>1.38.64</Version></PropertyGroup></Project>");
+  escribir(join(raiz, "scripts/windows/instalar-servicio-api.ps1"));
+  escribir(join(raiz, "scripts/windows/actualizar-servicio-api.ps1"));
   let salida;
   const publicar = (comando, args, opciones) => {
     assert.equal(comando, "dotnet");
@@ -37,12 +39,12 @@ function entradas(zip) {
   return resultado.stdout.replaceAll("\\", "/").split(/\r?\n/).map(ruta => ruta.replace(/^\.\//, ""));
 }
 
-test("compila Release y crea ZIP versionado con DLL, dependencias e IIS en la raíz", t => {
+test("compila Release y crea ZIP versionado con DLL, dependencias, IIS y servicio en la raíz", t => {
   const f = fixture(t);
   const zip = empaquetarApi(f.raiz, f.publicar);
   assert.equal(zip, join(f.raiz, "cashflow-api-1.38.64.zip"));
   const archivos = entradas(zip);
-  for (const ruta of ["FlujoEfectivo.Api.dll", "FlujoEfectivo.Api.deps.json", "FlujoEfectivo.Api.runtimeconfig.json", "web.config", "Dapper.dll"]) assert.ok(archivos.includes(ruta), ruta);
+  for (const ruta of ["FlujoEfectivo.Api.dll", "FlujoEfectivo.Api.deps.json", "FlujoEfectivo.Api.runtimeconfig.json", "web.config", "Dapper.dll", "instalar-servicio-api.ps1", "actualizar-servicio-api.ps1"]) assert.ok(archivos.includes(ruta), ruta);
   assert.equal(existsSync(f.salida()), false);
 });
 
@@ -54,7 +56,7 @@ test("excluye configuraciones privadas, certificados, logs, SQL y Git a cualquie
     return resultado;
   });
   const archivos = entradas(zip).filter(x => x && !x.endsWith("/"));
-  assert.equal(archivos.length, 5);
+  assert.equal(archivos.length, 7);
   assert.ok(archivos.includes("Dapper.dll"));
 });
 

@@ -4,7 +4,7 @@ La aplicación web (React) se conecta a una API REST hecha en ASP.NET Core 8
 que lee y escribe directamente en SQL Server (local o remoto).
 
 ```
-Navegador ──▶ Sitio React (IIS)  ──HTTPS──▶  API .NET 8 (IIS)  ──▶  SQL Server
+Navegador ──▶ IIS (proxy /api) ──▶ API .NET 8 (servicio NSSM, puerto local 5080) ──▶ SQL Server
 ```
 
 ## 1. Base de datos
@@ -46,13 +46,10 @@ dotnet restore
 dotnet publish -c Release -o C:\inetpub\FlujoEfectivoApi
 ```
 
-En IIS:
-
-1. Instale el **ASP.NET Core 8 Hosting Bundle**.
-2. Cree un sitio o aplicación apuntando a `C:\inetpub\FlujoEfectivoApi`.
-3. En el grupo de aplicaciones seleccione **Sin código administrado**.
-4. Si usa autenticación de Windows contra SQL Server, configure la identidad
-   del grupo de aplicaciones con una cuenta con permisos en la base.
+Para producción, siga `docs/DESPLIEGUE-IIS.md`: la API se ejecuta como servicio
+`FlujoEfectivoApi` con NSSM en `http://127.0.0.1:5080` e IIS conserva el proxy
+`/api`. Los scripts incluidos en `npm run package:api` instalan el servicio y
+actualizan los archivos conservando `appsettings.Production.json`.
 
 Verifique con `https://suservidor/api/salud` → debe responder `{"estado":"ok"}`.
 Esta comprobación también valida que SQL Server sea accesible y que la estructura

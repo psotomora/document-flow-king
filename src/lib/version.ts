@@ -1,5 +1,5 @@
 /** Control de versiones de la aplicación. Actualizar en cada entrega. */
-export const APP_VERSION = "1.38.94";
+export const APP_VERSION = "1.38.95";
 export const APP_FECHA_VERSION = "2026-11-30";
 export const APP_NOMBRE = "Aplix Cash Flow Insights";
 
@@ -12,6 +12,7 @@ export interface EntradaVersion {
 
 /** Historial de versiones mostrado en el pie del menú lateral. */
 export const HISTORIAL_VERSIONES: EntradaVersion[] = [
+  { version: "1.38.95", fecha: "2026-12-01", cambios: ["Despliegue: scripts para instalar y actualizar la API como servicio NSSM en el puerto local 5080, conservando IIS como proxy y la configuración productiva. API 1.38.88."] },
   { version: "1.38.94", fecha: "2026-11-30", cambios: ["Pagos recibidos: botón Depósito para acreditar una cuenta sin factura. Pagos recibidos y Erogaciones muestran tarjetas de saldo por banco. API 1.38.87."] },
   { version: "1.38.93", fecha: "2026-11-30", cambios: ["Pagos recibidos: el registro de pagos de facturas Softland busca primero en la réplica del agente y luego en las conexiones directas 1 y 2. API 1.38.86."] },
   { version: "1.38.92", fecha: "2026-11-21", cambios: ["Movimientos registrados: filtro múltiple de Tipo y coincidencias de documentos de proveedores y pagos recibidos, distinguiendo vínculos existentes de sugerencias. Solo web."] },
