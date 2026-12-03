@@ -25,6 +25,9 @@ Exigir(Saas.ClaveParametro(null, PasskeyEndpoints.Parametro) == "passkeysHabilit
     && Saas.ClaveParametro(2, PasskeyEndpoints.Parametro) == "t2:passkeysHabilitadas",
     "Cada empresa conserva su propio interruptor y la principal mantiene su clave existente");
 
+Exigir(PasskeyEndpoints.ContadorSql(uint.MaxValue) == 4294967295L && PasskeyEndpoints.ContadorSql(0).GetType() == typeof(long),
+    "El contador de la llave se envía a SQL Server como BIGINT, nunca como entero sin signo");
+
 var recursos = MigracionesEsquema.Ordenar([
     "FlujoEfectivo.Api.Migraciones.32_segunda.sql",
     "FlujoEfectivo.Api.Migraciones.30_historica.sql",

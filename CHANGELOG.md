@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## 1.38.98 - 2026-12-03
+
+- Passkeys: corregido el rechazo «No se pudo verificar la llave de acceso» al crear la llave. La verificación del dispositivo era correcta, pero el contador de la llave se enviaba a SQL Server como entero sin signo (tipo que SQL Server no admite) y el error quedaba oculto tras el mensaje genérico. Ahora se guarda como BIGINT, igual que CRM+.
+- Como en CRM+, solo una verificación criptográfica fallida muestra el mensaje genérico; cualquier otro error muestra su causa y queda registrado en el log de la API con el número de seguimiento.
+- Producción: solo API 1.38.90. Sin SQL ni cambios en la web o el agente.
+
 ## 1.38.97 - 2026-12-03
 
 - Parámetros incorpora la tarjeta **Seguridad** con el interruptor **Permitir ingreso con Passkeys**, por empresa y editable únicamente por Administradores y Súper Administradores; la API valida perfil y valores.

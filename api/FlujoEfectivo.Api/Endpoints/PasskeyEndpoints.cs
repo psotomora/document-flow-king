@@ -133,6 +133,9 @@ public static class PasskeyEndpoints
               AND ((@usuarioId IS NULL AND UsuarioId IS NULL) OR UsuarioId = @usuarioId)
             """, new { id, tipo, usuarioId, rpId });
 
+    /// <summary>SQL Server no tiene entero sin signo: el contador FIDO2 (uint) se guarda como BIGINT.</summary>
+    public static long ContadorSql(uint contador) => contador;
+
     private static IResult NoValida(int estado = 400) => Results.Json(new { mensaje = MensajeInvalida }, statusCode: estado);
 
     public static void MapPasskeys(this IEndpointRouteBuilder grupo)
@@ -158,7 +161,7 @@ public static class PasskeyEndpoints
             return Results.Text($"{{\"desafioId\":\"{id}\",\"opciones\":{opciones.ToJson()}}}", "application/json");
         }).AllowAnonymous().RequireRateLimiting("passkeys");
 
-        grupo.MapPost("/auth/passkeys/login", async (IngresoRequest datos, HttpContext ctx, Db db, TokenServicio tokens) =>
+        grupo.MapPost("/auth/passkeys/login", async (IngresoRequest datos, HttpContext ctx, Db db, TokenServicio tokens, ILoggerFactory logs) =>
         {
             var origen = OrigenDe(ctx.Request.Headers.Origin.ToString());
             if (origen is null) return Results.BadRequest(new { mensaje = MensajeOrigen });
@@ -194,14 +197,15 @@ public static class PasskeyEndpoints
                         && args.UserHandle.AsSpan().SequenceEqual(IdentificadorUsuario(llave.UsuarioId))),
                 }, ctx.RequestAborted);
             }
-            catch
+            catch (Exception ex)
             {
+                logs.CreateLogger("Passkeys").LogWarning(ex, "Ingreso con Passkey rechazado en la verificación FIDO2 ({Seguimiento})", ctx.TraceIdentifier);
                 return NoValida(401);
             }
             // La biblioteca devuelve un resultado solo si origen, desafío, firma y contador son válidos.
             cn.Execute(
                 "UPDATE flujo.Passkey SET Contador = @contador, UltimoUso = SYSUTCDATETIME() WHERE PasskeyId = @id",
-                new { contador = verificacion.SignCount, id = llave.PasskeyId });
+                new { contador = ContadorSql(verificacion.SignCount), id = llave.PasskeyId });
             var sesionId = SesionUnica.Abrir(cn, llave.UsuarioId);
             if (sesionId is null)
                 return Results.Json(new
@@ -264,7 +268,7 @@ public static class PasskeyEndpoints
             return Results.Text($"{{\"desafioId\":\"{desafioId}\",\"opciones\":{opciones.ToJson()}}}", "application/json");
         }).RequireAuthorization().RequireRateLimiting("passkeys");
 
-        grupo.MapPost("/auth/passkeys", async (RegistroRequest datos, HttpContext ctx, Db db) =>
+        grupo.MapPost("/auth/passkeys", async (RegistroRequest datos, HttpContext ctx, Db db, ILoggerFactory logs) =>
         {
             var origen = OrigenDe(ctx.Request.Headers.Origin.ToString());
             if (origen is null) return Results.BadRequest(new { mensaje = MensajeOrigen });
@@ -275,42 +279,44 @@ public static class PasskeyEndpoints
             if (!Habilitada(cn, id)) return Results.Json(new { mensaje = "Passkeys no está habilitado para su empresa." }, statusCode: 403);
             var json = ConsumirDesafio(cn, datos.DesafioId, "registro", id, origen.RpId);
             if (json is null || datos.Respuesta is null) return NoValida();
+            // Igual que CRM+: solo la verificación criptográfica responde con el mensaje genérico;
+            // un fallo al guardar llega al manejador global con su causa y seguimiento.
+            RegisteredPublicKeyCredential credencial;
             try
             {
                 var opciones = CredentialCreateOptions.FromJson(json);
-                var credencial = await Crear(origen).MakeNewCredentialAsync(new MakeNewCredentialParams
+                credencial = await Crear(origen).MakeNewCredentialAsync(new MakeNewCredentialParams
                 {
                     AttestationResponse = datos.Respuesta,
                     OriginalOptions = opciones,
-                    IsCredentialIdUniqueToUserCallback = (args, _) => Task.FromResult(
-                        cn.ExecuteScalar<int>("SELECT COUNT(1) FROM flujo.Passkey WHERE CredencialId = @id",
-                            new { id = Credencial(args.CredentialId) }) == 0),
+                    IsCredentialIdUniqueToUserCallback = (_, _) => Task.FromResult(true),
                 }, ctx.RequestAborted);
-                var credencialId = Credencial(credencial.Id);
-                if (cn.ExecuteScalar<int>("SELECT COUNT(1) FROM flujo.Passkey WHERE CredencialId = @id", new { id = credencialId }) > 0)
-                    return Results.Json(new { mensaje = "Esta llave de acceso ya está registrada." }, statusCode: 409);
-                cn.Execute(
-                    """
-                    INSERT INTO flujo.Passkey
-                        (UsuarioId, CredencialId, ClavePublica, Contador, Transportes, Nombre, RpId)
-                    VALUES (@usuarioId, @credencialId, @clave, @contador, @transportes, @nombre, @rpId)
-                    """, new
-                    {
-                        usuarioId = id,
-                        credencialId,
-                        clave = credencial.PublicKey,
-                        contador = credencial.SignCount,
-                        transportes = credencial.Transports is null ? null : string.Join(',', credencial.Transports.Select(t => t.ToString())),
-                        nombre,
-                        rpId = origen.RpId,
-                    });
-                Db.Auditar(cn, id, ctx.User.NombreUsuario(), "Seguridad", nombre, "Creación", valorNuevo: "Passkey registrada");
-                return Results.Ok(new { mensaje = "Llave de acceso registrada." });
             }
-            catch
+            catch (Exception ex)
             {
+                logs.CreateLogger("Passkeys").LogWarning(ex, "Registro de Passkey rechazado en la verificación FIDO2 ({Seguimiento})", ctx.TraceIdentifier);
                 return NoValida();
             }
+            var credencialId = Credencial(credencial.Id);
+            if (cn.ExecuteScalar<int>("SELECT COUNT(1) FROM flujo.Passkey WHERE CredencialId = @id", new { id = credencialId }) > 0)
+                return Results.Json(new { mensaje = "Esta llave de acceso ya está registrada." }, statusCode: 409);
+            cn.Execute(
+                """
+                INSERT INTO flujo.Passkey
+                    (UsuarioId, CredencialId, ClavePublica, Contador, Transportes, Nombre, RpId)
+                VALUES (@usuarioId, @credencialId, @clave, @contador, @transportes, @nombre, @rpId)
+                """, new
+                {
+                    usuarioId = id,
+                    credencialId,
+                    clave = credencial.PublicKey,
+                    contador = ContadorSql(credencial.SignCount),
+                    transportes = credencial.Transports is null ? null : string.Join(',', credencial.Transports.Select(t => t.ToString())),
+                    nombre,
+                    rpId = origen.RpId,
+                });
+            Db.Auditar(cn, id, ctx.User.NombreUsuario(), "Seguridad", nombre, "Creación", valorNuevo: "Passkey registrada");
+            return Results.Ok(new { mensaje = "Llave de acceso registrada." });
         }).RequireAuthorization().RequireRateLimiting("passkeys");
 
         grupo.MapDelete("/auth/passkeys/{id:guid}", (Guid id, HttpContext ctx, Db db) =>
