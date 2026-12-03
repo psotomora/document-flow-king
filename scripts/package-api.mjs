@@ -61,7 +61,7 @@ export function empaquetarApi(raiz = process.cwd(), publicar = spawnSync) {
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
     console.log(`[package:api] Paquete creado: ${empaquetarApi()}`);
-    console.log("Solo API; sin web ni SQL. Incluye instalación y actualización como servicio NSSM. Conserve appsettings.Production.json; el paquete no incluye configuración, credenciales ni certificados.");
+    console.log("Solo API; incluye instalación/actualización NSSM y migraciones SQL incrustadas que se aplican al iniciar. Conserve appsettings.Production.json; el paquete no incluye configuración, credenciales, certificados ni archivos SQL sueltos.");
   } catch (error) {
     console.error(`[package:api] ${error instanceof Error ? error.message : String(error)}`);
     process.exitCode = 1;

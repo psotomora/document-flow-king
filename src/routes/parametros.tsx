@@ -31,6 +31,7 @@ import {
 import { ConexionSoftland } from "@/components/parametros/ConexionSoftland";
 import { ServidorCorreo } from "@/components/parametros/ServidorCorreo";
 import { TarjetaAgente } from "@/components/parametros/TarjetaAgente";
+import { TarjetaSeguridad } from "@/components/parametros/TarjetaSeguridad";
 
 import {
   FUENTES_PEDIDOS,
@@ -263,6 +264,8 @@ function PaginaParametros() {
       ) : null}
 
       <TarjetaAgente />
+
+      <TarjetaSeguridad />
 
       <div className="rounded-lg border border-border bg-card p-4">
         <h2 className="mb-3 text-sm font-semibold text-foreground">Integración</h2>

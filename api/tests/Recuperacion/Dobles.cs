@@ -30,6 +30,11 @@ namespace FlujoEfectivo.Api.Datos
         }
     }
     public sealed class ConfigCorreo { public string Servidor { get; set; } = "smtp.test"; }
+    public static class Saas
+    {
+        public static object? Contexto(Conexion cn, int usuarioId) => null;
+        public static string? BloqueoIngreso(object? contexto, DateTime hoy) => null;
+    }
     public static class Correo
     {
         public static bool Ok;
@@ -90,11 +95,18 @@ namespace FlujoEfectivo.Api.Seguridad
     public sealed class TokenServicio
     {
         public (string, DateTime) Crear(UsuarioDto usuario) => ("test-token", DateTime.UtcNow);
+        public (string, DateTime) Crear(UsuarioDto usuario, Guid? sesionId) => ("test-token", DateTime.UtcNow);
+    }
+    public static class SesionUnica
+    {
+        public static Guid? Abrir(FlujoEfectivo.Api.Datos.Conexion cn, int usuarioId) => Guid.NewGuid();
+        public static void Cerrar(FlujoEfectivo.Api.Datos.Conexion cn, int usuarioId, Guid sesionId) { }
     }
     public static class ClaimsPrueba
     {
         public static int UsuarioId(this System.Security.Claims.ClaimsPrincipal usuario) => 1;
         public static string NombreUsuario(this System.Security.Claims.ClaimsPrincipal usuario) => "Prueba";
         public static string Perfil(this System.Security.Claims.ClaimsPrincipal usuario) => "Administrador";
+        public static Guid? SesionId(this System.Security.Claims.ClaimsPrincipal usuario) => Guid.NewGuid();
     }
 }

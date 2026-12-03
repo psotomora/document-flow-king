@@ -61,7 +61,8 @@ CREATE USER flujo_api FOR LOGIN flujo_api;
 ALTER ROLE db_datareader ADD MEMBER flujo_api;
 ALTER ROLE db_datawriter ADD MEMBER flujo_api;
 GRANT EXECUTE TO flujo_api;
-GRANT ALTER ON SCHEMA::flujo TO flujo_api; -- la API aplica pequeñas migraciones al iniciar
+GRANT CREATE TABLE TO flujo_api;
+GRANT ALTER ON SCHEMA::flujo TO flujo_api; -- la API aplica las migraciones pendientes al iniciar
 ```
 
 Verifique que SQL Server acepta **autenticación mixta** (propiedades del servidor → Seguridad) y que TCP/IP está habilitado (SQL Server Configuration Manager) si la base está en otro servidor.
@@ -127,7 +128,8 @@ Requiere el SDK de .NET 8 en la computadora de desarrollo. El comando compila en
 Release en una carpeta temporal limpia y crea `cashflow-api-<versión>.zip`.
 El ZIP contiene la DLL, dependencias, la plantilla `web.config` y los scripts
 `instalar-servicio-api.ps1` y `actualizar-servicio-api.ps1`. No contiene
-`appsettings*.json`, credenciales, certificados, logs, SQL ni metadatos Git.
+`appsettings*.json`, credenciales, certificados, logs, archivos SQL sueltos ni metadatos Git.
+Las actualizaciones SQL desde la 31 viajan incrustadas en la DLL y se aplican al iniciar.
 
 ### 2.4 Ejecutar la API como servicio de Windows (recomendado)
 
@@ -201,6 +203,36 @@ dotnet .\FlujoEfectivo.Api.dll
 
 No deje simultáneamente activos el servicio y el sitio IIS antiguo en el puerto
 5080. El sitio principal que contiene el proxy `/api` debe permanecer activo.
+
+### 2.6 Actualizaciones automáticas de SQL Server
+
+Desde `database/31_passkeys.sql`, las actualizaciones numeradas viajan dentro de
+`FlujoEfectivo.Api.dll`. Al iniciar o actualizar el servicio, la API:
+
+1. crea/consulta `flujo.VersionEsquema` y aplica solo los archivos pendientes, en orden;
+2. usa un bloqueo exclusivo de SQL Server para que dos instancias no migren a la vez;
+3. registra nombre, fecha y duración; los scripts son transaccionales e idempotentes;
+4. **no termina de iniciar si una actualización falla**, para no operar con un esquema incompleto.
+
+Por tanto, en una actualización normal **no hay que ejecutar SQL manualmente**: copie
+el paquete nuevo e inicie `FlujoEfectivoApi`. El usuario SQL necesita los permisos del
+apartado 1 (`db_datareader`, `db_datawriter`, `EXECUTE`, `CREATE TABLE` y `ALTER` en el
+esquema `flujo`). Si el servicio no inicia, revise `logs\servicio-error.log`; corrija el
+permiso o error indicado y vuelva a iniciarlo. Los scripts ya aplicados no se repiten.
+
+### 2.7 Habilitar Passkeys
+
+1. Asegúrese de abrir Cash Flow mediante **HTTPS** (localhost HTTP solo sirve para desarrollo).
+2. Ingrese como Administrador o Súper Administrador y abra **Parámetros → Seguridad**.
+3. Active **Permitir ingreso con Passkeys**. El cambio es propio de cada empresa.
+4. Cada usuario abre esa misma tarjeta, pulsa **Agregar llave de acceso**, confirma su
+   contraseña actual y sigue las instrucciones de huella, rostro, PIN o llave física.
+5. En el próximo ingreso podrá usar **Ingresar con llave de acceso** sin escribir la contraseña.
+
+La llave queda ligada al dominio donde fue creada; si cambia el dominio, registre una nueva.
+Desactivar la opción impide usar y crear llaves, pero conserva el ingreso con contraseña y
+permite eliminar llaves existentes. La sesión única y las suspensiones de empresa se aplican
+igual que en el ingreso con contraseña.
 
 ---
 

@@ -33,6 +33,7 @@ import type {
 import { calcularFacturas, type FacturaCalculada } from "@/lib/calculos";
 import { api, ErrorApi, guardarToken, hayApi, obtenerToken } from "@/lib/api";
 import { MS_LATIDO_SESION } from "@/lib/sesion-unica";
+import { ingresarConPasskey } from "@/lib/passkeys";
 import { clavePreferenciasDemo, leerPreferenciasDemo, resolverCompaniaActiva } from "@/lib/filtros-guardados";
 import {
   contratosPorFacturarDelMes,
@@ -100,6 +101,8 @@ export const PREF_CONTRATOS_MES_TRASLADADOS = "contratosMesTrasladados";
 export const PARAM_CONTRATOS_MES_LIMPIAR = "contratosMesLimpiar";
 /** Parámetro: la instalación corresponde a un equipo o servidor del cliente. */
 export const PARAM_INSTALACION_CLIENTE = "instalacionCliente";
+/** Parámetro por empresa: permite registrar y usar Passkeys. */
+export const PARAM_PASSKEYS_HABILITADAS = "passkeysHabilitadas";
 
 /** Línea archivada de un mes ya cerrado. */
 export interface LineaHistoricoContrato {
@@ -130,6 +133,7 @@ const PARAMETROS_DEFECTO: Record<string, string> = {
   [PARAM_CONTRATOS_FUENTE_EXTERNA]: "0",
   [PARAM_CONTRATOS_MES_LIMPIAR]: "0",
   [PARAM_INSTALACION_CLIENTE]: "0",
+  [PARAM_PASSKEYS_HABILITADAS]: "0",
   [PARAM_PEDIDOS_FUENTE_ORIGEN]: FUENTE_PEDIDOS_DEFECTO,
 };
 
@@ -188,6 +192,7 @@ interface EstadoApp {
   esAdministrador: boolean;
   iniciarSesion: (usuarioId: string) => void;
   autenticar: (usuario: string, contrasena: string) => Promise<void>;
+  autenticarConPasskey: () => Promise<void>;
   /** Entra a la aplicación con los datos de prueba, sin conectarse a SQL Server. */
   entrarDemostracion: () => void;
   recargar: () => Promise<void>;
@@ -486,13 +491,8 @@ export function ProveedorApp({ children }: { children: ReactNode }) {
   }, [modoApi, autenticado, forzarLogin]);
 
 
-  const autenticar = useCallback(
-    async (nombreUsuario: string, contrasena: string) => {
-      const resp = await api<{ token: string; usuario: Usuario }>("/auth/login", {
-        metodo: "POST",
-        cuerpo: { usuario: nombreUsuario, contrasena },
-        sinToken: true,
-      });
+  const completarIngreso = useCallback(
+    async (resp: { token: string; usuario: Usuario }) => {
       guardarToken(resp.token);
       setUsuario(resp.usuario);
       setAutenticado(true);
@@ -501,6 +501,22 @@ export function ProveedorApp({ children }: { children: ReactNode }) {
     },
     [recargar],
   );
+
+  const autenticar = useCallback(
+    async (nombreUsuario: string, contrasena: string) => {
+      const resp = await api<{ token: string; usuario: Usuario }>("/auth/login", {
+        metodo: "POST",
+        cuerpo: { usuario: nombreUsuario, contrasena },
+        sinToken: true,
+      });
+      await completarIngreso(resp);
+    },
+    [completarIngreso],
+  );
+
+  const autenticarConPasskey = useCallback(async () => {
+    await completarIngreso(await ingresarConPasskey());
+  }, [completarIngreso]);
 
   /** Ejecuta una mutación contra la API y recarga el estado; en modo demo usa el callback local. */
   /** Ejecuta el cambio (en la API o localmente) y resuelve `true` solo si se guardó. */
@@ -1027,6 +1043,7 @@ export function ProveedorApp({ children }: { children: ReactNode }) {
       puedeEditar,
       esAdministrador,
       autenticar,
+      autenticarConPasskey,
       entrarDemostracion: () => {
         guardarToken(null);
         setModoApi(false);
@@ -1497,6 +1514,7 @@ export function ProveedorApp({ children }: { children: ReactNode }) {
     actualizarPreferencia,
     anotar,
     autenticar,
+    autenticarConPasskey,
     autenticado,
     avisoFuenteExterna,
     sesionCerrada,

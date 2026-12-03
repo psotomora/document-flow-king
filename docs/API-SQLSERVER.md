@@ -53,8 +53,11 @@ actualizan los archivos conservando `appsettings.Production.json`.
 
 Verifique con `https://suservidor/api/salud` → debe responder `{"estado":"ok"}`.
 Esta comprobación también valida que SQL Server sea accesible y que la estructura
-de la base esté actualizada. Si devuelve un error 503, el mensaje indica si debe
-revisar la cadena de conexión o ejecutar los scripts pendientes.
+de la base esté actualizada. Desde el script 31, las actualizaciones se incrustan en
+la DLL y la API aplica únicamente las pendientes al iniciar, registrándolas en
+`flujo.VersionEsquema`; un fallo impide el arranque y queda en los registros del servicio.
+El usuario SQL requiere `CREATE TABLE`, `ALTER` sobre el esquema `flujo`, lectura, escritura
+y ejecución. En actualizaciones normales no es necesario ejecutar SQL manualmente.
 
 ## 4. Conectar el sitio web
 

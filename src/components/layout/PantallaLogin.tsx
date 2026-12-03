@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
 import {
   ClipboardList,
   FileText,
+  Fingerprint,
   Loader2,
   LockKeyhole,
   ShieldCheck,
@@ -18,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { esSesionEnUso } from "@/lib/sesion-unica";
+import { passkeysDisponibles } from "@/lib/passkeys";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -42,7 +44,7 @@ import {
 
 /** Pantalla de autenticación contra la API .NET (tabla flujo.Usuario + JWT). */
 export function PantallaLogin() {
-  const { autenticar, entrarDemostracion } = useApp();
+  const { autenticar, autenticarConPasskey, entrarDemostracion } = useApp();
   const [usuario, setUsuario] = useState("");
   const [contrasena, setContrasena] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -53,6 +55,15 @@ export function PantallaLogin() {
   const [recuperando, setRecuperando] = useState(false);
   const [enviandoRecuperacion, setEnviandoRecuperacion] = useState(false);
   const [mensajeRecuperacion, setMensajeRecuperacion] = useState<string | null>(null);
+  const [passkeyVisible, setPasskeyVisible] = useState(false);
+
+  useEffect(() => {
+    let vigente = true;
+    void passkeysDisponibles().then((valor) => {
+      if (vigente) setPasskeyVisible(valor);
+    });
+    return () => { vigente = false; };
+  }, []);
 
   // Lee la versión expuesta por la API en /api/salud.
   useEffect(() => {
@@ -100,6 +111,22 @@ export function PantallaLogin() {
         return;
       }
       setError(err instanceof Error ? err.message : "No fue posible iniciar sesión");
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  async function enviarPasskey() {
+    setError(null);
+    setEnviando(true);
+    try {
+      await autenticarConPasskey();
+    } catch (err) {
+      if (esSesionEnUso(err)) {
+        setSesionEnUso(err instanceof Error ? err.message : "Este usuario ya tiene una sesión activa.");
+      } else {
+        setError(err instanceof Error ? err.message : "No fue posible ingresar con la llave de acceso");
+      }
     } finally {
       setEnviando(false);
     }
@@ -248,6 +275,19 @@ export function PantallaLogin() {
               {enviando && <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />}
               {demostracion ? "Entrar en modo demostración" : "Ingresar"}
             </Button>
+
+            {!demostracion && passkeyVisible && (
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                disabled={enviando}
+                title="Ingresa sin contraseña con la huella, el rostro o el PIN de este dispositivo"
+                onClick={() => void enviarPasskey()}
+              >
+                <Fingerprint className="size-4" aria-hidden /> Ingresar con llave de acceso
+              </Button>
+            )}
 
             {!demostracion && (
               <div className="text-center">

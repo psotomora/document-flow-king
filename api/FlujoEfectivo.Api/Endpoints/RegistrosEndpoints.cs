@@ -879,10 +879,13 @@ public static class RegistrosEndpoints
         /* ------------------------ Parámetros generales ----------------------- */
         g.MapPut("/parametros/{clave}", (string clave, CambioParametro p, HttpContext ctx, Db db) =>
         {
-            if (!ctx.User.EsAdministrador()) return SinPermiso();
+            // Incluye a los Súper Administradores, que siempre tienen perfil administrador.
+            if (!PasskeyEndpoints.PuedeConfigurar(ctx.User)) return SinPermiso();
             if (string.IsNullOrWhiteSpace(clave) || clave.Length > 60)
                 return Results.BadRequest(new { mensaje = "Clave de parámetro inválida." });
             var valor = (p.Valor ?? "").Trim();
+            if (clave == PasskeyEndpoints.Parametro && valor is not ("0" or "1"))
+                return Results.BadRequest(new { mensaje = "Passkeys solo admite los valores 0 (deshabilitado) o 1 (habilitado)." });
             if (valor.Length > 200)
                 return Results.BadRequest(new { mensaje = "El valor del parámetro es demasiado largo." });
             using var cn = db.Abrir();

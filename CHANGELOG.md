@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## 1.38.97 - 2026-12-03
+
+- Parámetros incorpora la tarjeta **Seguridad** con el interruptor **Permitir ingreso con Passkeys**, por empresa y editable únicamente por Administradores y Súper Administradores; la API valida perfil y valores.
+- Cada usuario puede registrar, nombrar, consultar y eliminar sus llaves tras confirmar la contraseña actual. El ingreso ofrece **Ingresar con llave de acceso** cuando la función está habilitada y el navegador es compatible.
+- API 1.38.89 con WebAuthn/FIDO2: HTTPS y dominio vinculados, desafíos de un solo uso con vencimiento, contadores, límite de intentos, usuarios activos, bloqueo de empresa y sesión única conservados.
+- Las actualizaciones SQL desde `31_passkeys.sql` viajan incrustadas en la API, se aplican en orden una sola vez al iniciar, usan bloqueo contra ejecuciones simultáneas y detienen el arranque si fallan. No se ejecuta SQL manual en una actualización normal.
+- Producción: actualizar web y API; SQL 31 se aplica automáticamente al iniciar la API. Sin cambios en el agente.
+
 ## 1.38.96 - 2026-12-01
 
 - Saldos por banco: las tarjetas son más compactas y las cuentas con saldo 0 ya no se muestran.

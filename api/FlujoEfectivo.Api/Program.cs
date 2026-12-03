@@ -1,5 +1,7 @@
 using System.Text.Json;
 using System.Reflection;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
 using Dapper;
 using FlujoEfectivo.Api.Datos;
 using FlujoEfectivo.Api.Endpoints;
@@ -13,6 +15,26 @@ builder.Services.AddSingleton<Db>();
 builder.Services.AddSingleton<TokenServicio>();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+builder.Services.AddRateLimiter(opciones =>
+{
+    opciones.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    opciones.OnRejected = async (contexto, _) =>
+    {
+        contexto.HttpContext.Response.ContentType = "application/json";
+        await contexto.HttpContext.Response.WriteAsJsonAsync(new
+        {
+            mensaje = "Demasiados intentos con llaves de acceso. Espere unos minutos e intente nuevamente.",
+        });
+    };
+    opciones.AddPolicy("passkeys", http => RateLimitPartition.GetFixedWindowLimiter(
+        http.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 30,
+            Window = TimeSpan.FromMinutes(15),
+            QueueLimit = 0,
+        }));
+});
 
 builder.Services.ConfigureHttpJsonOptions(o =>
 {
@@ -76,6 +98,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors();
+app.UseRateLimiter();
 app.Use(async (ctx, next) =>
 {
     var requestId = ctx.TraceIdentifier;
@@ -417,6 +440,9 @@ catch (Exception ex)
     app.Logger.LogWarning(ex, "No fue posible verificar/actualizar el esquema al iniciar");
 }
 
+// Desde el script 31, las actualizaciones son obligatorias, ordenadas y de una sola
+// ejecución. Un fallo detiene el arranque para no operar con un esquema incompleto.
+MigracionesEsquema.Aplicar(app.Services.GetRequiredService<Db>(), app.Logger);
 
 var api = app.MapGroup("/api").RequireAuthorization();
 // Aislamiento por empresa (Fase 5, paso 2): ninguna escritura puede apuntar a una
@@ -460,6 +486,7 @@ api.AddEndpointFilter(async (contexto, siguiente) =>
     return await siguiente(contexto);
 });
 api.MapAuth();
+api.MapPasskeys();
 api.MapEstado();
 api.MapUsuarios();
 api.MapInquilinos();

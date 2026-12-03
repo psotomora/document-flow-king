@@ -179,7 +179,7 @@ export async function api<T>(
     );
   }
 
-  if (respuesta.status === 401) {
+  if (respuesta.status === 401 && !opciones.sinToken) {
     guardarToken(null);
     throw new ErrorApi("Sesión expirada o credenciales inválidas.", 401);
   }

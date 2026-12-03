@@ -6,14 +6,24 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>FlujoEfectivo.Api</RootNamespace>
     <InvariantGlobalization>false</InvariantGlobalization>
-    <Version>1.38.88</Version>
+    <Version>1.38.89</Version>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Dapper" Version="2.1.35" />
+    <PackageReference Include="Fido2" Version="4.3.3" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.11" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="5.2.2" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.9.0" />
+  </ItemGroup>
+
+  <!-- Desde 31, las actualizaciones viajan dentro de la DLL y se aplican una sola vez al iniciar.
+       Los scripts 01–30 no se incrustan: incluyen instalación inicial, demostración o datos históricos. -->
+  <ItemGroup>
+    <EmbeddedResource Include="../../database/*.sql"
+                      Exclude="../../database/0*.sql;../../database/1*.sql;../../database/2*.sql;../../database/30_*.sql"
+                      Link="Migraciones/%(Filename)%(Extension)"
+                      LogicalName="FlujoEfectivo.Api.Migraciones.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <!-- La configuración productiva contiene llaves propias del servidor.

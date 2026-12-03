@@ -1,6 +1,6 @@
 /** Control de versiones de la aplicación. Actualizar en cada entrega. */
-export const APP_VERSION = "1.38.96";
-export const APP_FECHA_VERSION = "2026-12-01";
+export const APP_VERSION = "1.38.97";
+export const APP_FECHA_VERSION = "2026-12-03";
 export const APP_NOMBRE = "Aplix Cash Flow Insights";
 
 
@@ -12,6 +12,7 @@ export interface EntradaVersion {
 
 /** Historial de versiones mostrado en el pie del menú lateral. */
 export const HISTORIAL_VERSIONES: EntradaVersion[] = [
+  { version: "1.38.97", fecha: "2026-12-03", cambios: ["Parámetros → Seguridad: Passkeys por empresa, activación solo para Administradores/Súper Administradores, registro por dispositivo e ingreso sin contraseña. API 1.38.89 aplica automáticamente SQL 31 y las futuras actualizaciones numeradas al iniciar."] },
   { version: "1.38.96", fecha: "2026-12-01", cambios: ["Saldos por banco: tarjetas más compactas y las cuentas con saldo 0 dejan de mostrarse. Solo web."] },
   { version: "1.38.95", fecha: "2026-12-01", cambios: ["Despliegue: scripts para instalar y actualizar la API como servicio NSSM en el puerto local 5080, conservando IIS como proxy y la configuración productiva. API 1.38.88."] },
   { version: "1.38.94", fecha: "2026-11-30", cambios: ["Pagos recibidos: botón Depósito para acreditar una cuenta sin factura. Pagos recibidos y Erogaciones muestran tarjetas de saldo por banco. API 1.38.87."] },
