@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## 1.38.99 - 2026-12-04
+
+- Llaves de acceso: las nuevas llaves se identifican en el dispositivo como «correo · Cash Flow» y «nombre · Cash Flow», igual que la distinción por sistema incorporada en CRM+. Las llaves existentes conservan su nombre y no requieren volver a registrarse.
+- Producción: actualizar solo la API 1.38.91; sin cambios funcionales en la web, el agente ni scripts SQL.
+
 ## 1.38.98 - 2026-12-03
 
 - Passkeys: corregido el rechazo «No se pudo verificar la llave de acceso» al crear la llave. La verificación del dispositivo era correcta, pero el contador de la llave se enviaba a SQL Server como entero sin signo (tipo que SQL Server no admite) y el error quedaba oculto tras el mensaje genérico. Ahora se guarda como BIGINT, igual que CRM+.

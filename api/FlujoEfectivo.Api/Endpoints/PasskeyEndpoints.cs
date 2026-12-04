@@ -101,6 +101,9 @@ public static class PasskeyEndpoints
 
     private static byte[] IdentificadorUsuario(int id) => Encoding.UTF8.GetBytes($"cashflow:{id}");
 
+    /// <summary>Distingue las llaves nuevas de Cash Flow de otros sistemas Aplix en el mismo dominio.</summary>
+    public static string IdentificadorPasskey(string valor) => $"{valor} · Cash Flow";
+
     private static string Credencial(byte[] id) => Base64UrlEncoder.Encode(id);
 
     private static PublicKeyCredentialDescriptor Descriptor(string credencialId, string? transportes)
@@ -253,8 +256,8 @@ public static class PasskeyEndpoints
                 User = new Fido2User
                 {
                     Id = IdentificadorUsuario(id),
-                    Name = usuario.NombreUsuario,
-                    DisplayName = usuario.NombreCompleto,
+                    Name = IdentificadorPasskey(usuario.NombreUsuario),
+                    DisplayName = IdentificadorPasskey(usuario.NombreCompleto),
                 },
                 ExcludeCredentials = existentes.Select(k => Descriptor(k.CredencialId, k.Transportes)).ToList(),
                 AuthenticatorSelection = new AuthenticatorSelection

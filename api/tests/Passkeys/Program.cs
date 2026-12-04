@@ -28,6 +28,10 @@ Exigir(Saas.ClaveParametro(null, PasskeyEndpoints.Parametro) == "passkeysHabilit
 Exigir(PasskeyEndpoints.ContadorSql(uint.MaxValue) == 4294967295L && PasskeyEndpoints.ContadorSql(0).GetType() == typeof(long),
     "El contador de la llave se envía a SQL Server como BIGINT, nunca como entero sin signo");
 
+Exigir(PasskeyEndpoints.IdentificadorPasskey("pedro@aplix.cr") == "pedro@aplix.cr · Cash Flow"
+    && PasskeyEndpoints.IdentificadorPasskey("Pedro Soto") == "Pedro Soto · Cash Flow",
+    "Las llaves nuevas identifican correo y nombre con el sufijo Cash Flow, sin modificar las existentes");
+
 var recursos = MigracionesEsquema.Ordenar([
     "FlujoEfectivo.Api.Migraciones.32_segunda.sql",
     "FlujoEfectivo.Api.Migraciones.30_historica.sql",
