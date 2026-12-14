@@ -246,8 +246,8 @@ export function DialogoEstadoCuenta({ facturas }: { facturas: FacturaCalculada[]
               placeholder="Texto que se incluirá en el cuerpo del correo (opcional)"
             />
             <p className="text-xs text-muted-foreground">
-              {mensaje.length}/300 caracteres. Se envía desde el servidor de correo configurado en
-              Parámetros.
+              {mensaje.length}/300 caracteres. Se agrega después de la plantilla configurada en
+              Parámetros → Notificaciones.
             </p>
           </div>
 

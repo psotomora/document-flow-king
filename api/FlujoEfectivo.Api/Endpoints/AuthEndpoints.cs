@@ -79,7 +79,7 @@ public static class AuthEndpoints
             if (cfg is null || string.IsNullOrWhiteSpace(cfg.Servidor))
                 return Results.BadRequest(new
                 {
-                    mensaje = "Falta configurar el servidor de correo en Parámetros → Servidor de correo. Mientras tanto, un administrador puede asignarle una nueva contraseña desde Acceso.",
+                    mensaje = "Falta configurar el servidor de correo en Parámetros → Notificaciones. Mientras tanto, un administrador puede asignarle una nueva contraseña desde Acceso.",
                 });
 
             // Contraseña temporal de un solo uso: el usuario debe cambiarla al ingresar.

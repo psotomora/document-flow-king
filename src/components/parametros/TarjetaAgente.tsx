@@ -73,7 +73,7 @@ export function TarjetaAgente() {
   return (
     <div className="rounded-lg border border-border bg-card p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-foreground">Agente local (Softland)</h2>
+        <h2 className="text-sm font-semibold text-foreground">Conexión con Softland</h2>
         {conApi ? (
           <Button variant="ghost" size="sm" onClick={() => void cargar()} className="gap-1.5">
             <RefreshCw className="size-4" /> Actualizar

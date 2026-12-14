@@ -1,5 +1,15 @@
 # Historial de cambios
 
+## 1.38.104 - 2026-12-14
+
+- Parámetros queda organizado en las pestañas Conexión, Seguridad, Integración, Notificaciones y General; la pestaña seleccionada se conserva en la URL y los enlaces existentes siguen funcionando.
+- Conexión reúne el agente y las conexiones directas. General conserva Presentación de tablas y Tipo de cambio. Se retira el acceso a Carga inicial y la bitácora duplicada, pues Bitácora ya tiene su propia pantalla.
+- Notificaciones incorpora una plantilla por empresa para el asunto y mensaje de estados de cuenta, con vista previa y variables `{{cliente}}`, `{{contacto}}`, `{{compania}}` y `{{fecha}}`; el mensaje adicional del envío se conserva.
+- API 1.38.94 aplica la plantilla de la empresa al enviar el PDF, codifica el contenido como texto seguro y admite hasta 4000 caracteres en el cuerpo. Los avisos de correo señalan la nueva ubicación.
+- En modo demostración, las mutaciones usan el almacenamiento local elegido al ingresar en vez de intentar contactar la API; esto permite comprobar el guardado de la plantilla sin servidor.
+- Verificación: 148 pruebas web y 6 pruebas de plantilla de API pasan; API compila sin advertencias y navegador comprueba pestañas, guardado, persistencia al cambiar de sección y móvil a 390 px con servicios auxiliares controlados. No se envió un correo real ni se comprobó en producción.
+- Producción: actualizar aplicación web y API; no requiere scripts SQL nuevos ni actualización del agente.
+
 ## 1.38.103 - 2026-12-14
 
 - Saldo proyectado consolidado: nueva tarjeta «Saldo proyectado total (CRC)» junto al total USD, multiplicado por el último tipo de cambio de referencia registrado.

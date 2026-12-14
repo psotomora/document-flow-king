@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>FlujoEfectivo.Api</RootNamespace>
     <InvariantGlobalization>false</InvariantGlobalization>
-    <Version>1.38.93</Version>
+    <Version>1.38.94</Version>
   </PropertyGroup>
 
   <ItemGroup>

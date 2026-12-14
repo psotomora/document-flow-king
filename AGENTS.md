@@ -42,3 +42,4 @@ Receivable projections use calcularSaldoProyectado with the same calculated invo
 - Currency-converting transfers allow the same account only across currencies; web conversion lives in src/lib/transferencias.ts and API validation in RegistrosEndpoints, with MonedaDestino/TipoCambioReferencia persisted so every balance uses the converted credit.
 
 - Bank-movement transfer rows use movimientosTransferencias and the shared conversion helpers, filtering each side by its company; transfer rows never suggest invoice payments, preventing false matches.
+- Parameters tabs are URL-backed; account-statement templates use tenant parameters and PlantillaEstadoCuenta for safe rendering.

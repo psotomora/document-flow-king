@@ -104,7 +104,7 @@ public static class Correo
         (string nombre, byte[] contenido)? adjunto = null)
     {
         if (string.IsNullOrWhiteSpace(c.Servidor))
-            return (false, "Falta el servidor SMTP. Complete los datos en Parámetros → Servidor de correo.");
+            return (false, "Falta el servidor SMTP. Complete los datos en Parámetros → Notificaciones.");
         if (string.IsNullOrWhiteSpace(c.Remitente))
             return (false, "Falta el correo remitente.");
         if (string.IsNullOrWhiteSpace(destinatario))
@@ -147,7 +147,7 @@ public static class Correo
         {
             return (false, Redactar(
                 "No se pudo preparar el envío con la configuración guardada.",
-                ["Revise Parámetros → Servidor de correo y vuelva a guardar la contraseña."],
+                ["Revise Parámetros → Notificaciones y vuelva a guardar la contraseña."],
                 c, destinatario, ex, null));
         }
         catch (SmtpFailedRecipientException ex)
@@ -172,7 +172,7 @@ public static class Correo
                 resumen = "El servidor de correo no aceptó el usuario y la contraseña configurados.";
                 acciones =
                 [
-                    "Confirme el usuario y la contraseña del buzón remitente en Parámetros → Servidor de correo.",
+                    "Confirme el usuario y la contraseña del buzón remitente en Parámetros → Notificaciones.",
                     "En Microsoft 365, pida al administrador habilitar SMTP AUTH del buzón: Set-CASMailbox -Identity <buzón> -SmtpClientAuthenticationDisabled $false",
                     "Si el buzón usa autenticación multifactor, genere y use una contraseña de aplicación.",
                     "Revise que las políticas de acceso condicional permitan el envío desde este servidor.",
@@ -184,7 +184,7 @@ public static class Correo
                 resumen = "El servidor de correo exige una conexión segura que no está activada.";
                 acciones =
                 [
-                    "Active «Conexión segura (TLS)» en Parámetros → Servidor de correo.",
+                    "Active «Conexión segura (TLS)» en Parámetros → Notificaciones.",
                     "Use el puerto 587; el puerto 465 no está soportado.",
                 ];
             }
@@ -211,7 +211,7 @@ public static class Correo
                 resumen = "El servidor de correo rechazó el envío.";
                 acciones =
                 [
-                    "Revise los datos en Parámetros → Servidor de correo y pruebe de nuevo.",
+                    "Revise los datos en Parámetros → Notificaciones y pruebe de nuevo.",
                     "Comparta el detalle técnico con el administrador del servidor de correo.",
                 ];
             }

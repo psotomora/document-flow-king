@@ -1,5 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { Upload } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { EncabezadoPagina } from "@/components/comunes/EncabezadoPagina";
@@ -32,6 +31,8 @@ import { ConexionSoftland } from "@/components/parametros/ConexionSoftland";
 import { ServidorCorreo } from "@/components/parametros/ServidorCorreo";
 import { TarjetaAgente } from "@/components/parametros/TarjetaAgente";
 import { TarjetaSeguridad } from "@/components/parametros/TarjetaSeguridad";
+import { PlantillaCorreoEstadoCuenta } from "@/components/parametros/PlantillaCorreoEstadoCuenta";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import {
   FUENTES_PEDIDOS,
@@ -49,6 +50,8 @@ import {
 import { formatearFechaHora, formatearNumero } from "@/lib/formato";
 
 export const Route = createFileRoute("/parametros")({
+  validateSearch: (search: Record<string, unknown>): { pestana?: string } =>
+    typeof search["pestana"] === "string" ? { pestana: search["pestana"] } : {},
   head: () => ({
     meta: [
       { property: "og:type", content: "website" },
@@ -57,7 +60,7 @@ export const Route = createFileRoute("/parametros")({
       {
         name: "description",
         content:
-          "Parámetros generales del sistema: tipo de cambio con historial y responsable, y opciones de integración.",
+          "Configuración del sistema por secciones: conexión, seguridad, integración, notificaciones y preferencias generales.",
       },
       { property: "og:title", content: "Parámetros | Aplix Cash Flow Insights" },
       {
@@ -80,7 +83,6 @@ function PaginaParametros() {
     errorApi,
     avisoFuenteExterna,
     registrarTipoCambio,
-    bitacora,
     modoApi,
     pedidosFuenteExterna,
     facturasFuenteExterna,
@@ -95,6 +97,12 @@ function PaginaParametros() {
   } = useApp();
   const sesionSaas = useSesionSaas(usuario.id);
   const verConexionDirecta = mostrarConexionDirecta(modoApi, sesionSaas);
+  const navigate = Route.useNavigate();
+  const { pestana } = Route.useSearch();
+  const pestanaSolicitada = pestana ?? "conexion";
+  const pestanaActiva = ["conexion", "seguridad", "integracion", "notificaciones", "general"].includes(pestanaSolicitada)
+    ? pestanaSolicitada
+    : "conexion";
   const [valor, setValor] = useState(String(tipoCambio));
   const [nota, setNota] = useState("");
   const [versionApi, setVersionApi] = useState<string | null>(null);
@@ -227,8 +235,6 @@ function PaginaParametros() {
     toast.success(`Tipo de cambio actualizado a ₡${formatearNumero(numero)}`);
   };
 
-  const movimientos = bitacora.filter((b) => b.modulo === "Parámetros").slice(0, 15);
-
   const historial = [...tiposCambio].reverse();
 
   return (
@@ -236,7 +242,7 @@ function PaginaParametros() {
       <EncabezadoPagina
         titulo="Parámetros"
         requerimiento="RF-007"
-        descripcion="Parámetros generales del sistema. El tipo de cambio se ingresa manualmente; el sistema conserva el historial de valores con fecha y responsable, y usa el último valor para las conversiones."
+        descripcion="Organice la conexión, la seguridad, la integración, las notificaciones y las preferencias generales del sistema."
       />
 
       {!esAdministrador ? (
@@ -263,10 +269,53 @@ function PaginaParametros() {
         </div>
       ) : null}
 
-      <TarjetaAgente />
+      <Tabs
+        value={pestanaActiva}
+        onValueChange={(valor) =>
+          void navigate({
+            to: ".",
+            replace: true,
+            search: (prev) => ({ ...prev, pestana: valor }),
+          })
+        }
+        className="space-y-4"
+      >
+        <TabsList
+          aria-label="Secciones de configuración"
+          className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-5"
+        >
+          <TabsTrigger value="conexion" className="min-h-9">Conexión</TabsTrigger>
+          <TabsTrigger value="seguridad" className="min-h-9">Seguridad</TabsTrigger>
+          <TabsTrigger value="integracion" className="min-h-9">Integración</TabsTrigger>
+          <TabsTrigger value="notificaciones" className="min-h-9">Notificaciones</TabsTrigger>
+          <TabsTrigger value="general" className="min-h-9">General</TabsTrigger>
+        </TabsList>
 
-      <TarjetaSeguridad />
+        <TabsContent value="conexion" className="mt-0 space-y-4">
+          <TarjetaAgente />
+          {pedidosFuenteOrigen === "SoftlandERP" ? (
+            <>
+              <ConexionSoftland
+                habilitado={algunaFuenteExterna}
+                fuente="softland"
+                titulo="Conexión 1 a fuente externa"
+                porAgente={!verConexionDirecta}
+              />
+              <ConexionSoftland
+                habilitado={algunaFuenteExterna}
+                fuente="softland2"
+                titulo="Conexión 2 a fuente externa"
+                porAgente={!verConexionDirecta}
+              />
+            </>
+          ) : null}
+        </TabsContent>
 
+        <TabsContent value="seguridad" className="mt-0">
+          <TarjetaSeguridad />
+        </TabsContent>
+
+        <TabsContent value="integracion" className="mt-0">
       <div className="rounded-lg border border-border bg-card p-4">
         <h2 className="mb-3 text-sm font-semibold text-foreground">Integración</h2>
         <p className="mb-4 text-xs text-muted-foreground">
@@ -450,28 +499,15 @@ function PaginaParametros() {
             </SelectContent>
           </Select>
         </div>
-        {pedidosFuenteOrigen === "SoftlandERP" ? (
-          <>
-            <ConexionSoftland
-              habilitado={algunaFuenteExterna}
-              fuente="softland"
-              titulo="Conexión 1 a fuente externa"
-              porAgente={!verConexionDirecta}
-            />
-            <ConexionSoftland
-              habilitado={algunaFuenteExterna}
-              fuente="softland2"
-              titulo="Conexión 2 a fuente externa"
-              porAgente={!verConexionDirecta}
-            />
-          </>
-        ) : null}
       </div>
+        </TabsContent>
 
-      <ServidorCorreo />
+        <TabsContent value="notificaciones" className="mt-0 space-y-4">
+          <ServidorCorreo />
+          <PlantillaCorreoEstadoCuenta />
+        </TabsContent>
 
-
-
+        <TabsContent value="general" className="mt-0 space-y-6">
       <h2 className="text-sm font-semibold text-foreground">Presentación de tablas</h2>
       <div className="flex flex-wrap items-center gap-4 rounded-lg border border-border bg-card p-4">
         <div className="space-y-1">
@@ -569,65 +605,8 @@ function PaginaParametros() {
         </Table>
       </div>
 
-      <div className="space-y-2">
-        <h2 className="text-sm font-semibold text-foreground">
-          Bitácora del parámetro {modoApi ? "(SQL Server)" : "(modo demostración)"}
-        </h2>
-        <div className="overflow-x-auto rounded-lg border border-border bg-card">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Fecha y hora</TableHead>
-                <TableHead>Usuario</TableHead>
-                <TableHead>Operación</TableHead>
-                <TableHead>Valor anterior</TableHead>
-                <TableHead>Valor nuevo</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {movimientos.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-center text-muted-foreground">
-                    Sin movimientos registrados.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                movimientos.map((b) => (
-                  <TableRow key={b.id}>
-                    <TableCell className="whitespace-nowrap">
-                      {formatearFechaHora(b.fechaHora)}
-                    </TableCell>
-                    <TableCell>{b.usuario}</TableCell>
-                    <TableCell>{b.operacion}</TableCell>
-                    <TableCell className="font-mono tabular-nums">{b.valorAnterior ?? "—"}</TableCell>
-                    <TableCell className="font-mono tabular-nums">{b.valorNuevo ?? "—"}</TableCell>
-                  </TableRow>
-                ))
-              )}
-          </TableBody>
-          </Table>
-        </div>
-      </div>
-
-
-      <div className="rounded-lg border border-border bg-card p-4">
-        <h2 className="mb-3 text-sm font-semibold text-foreground">Carga inicial</h2>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-0.5">
-            <p className="text-sm font-medium text-foreground">Importación de datos iniciales</p>
-            <p className="text-xs text-muted-foreground">
-              Cargue compañías, bancos, facturas, pedidos y contratos desde archivos Excel para
-              inicializar el sistema.
-            </p>
-          </div>
-          <Button asChild variant="outline" className="gap-1.5">
-            <Link to="/importar">
-              <Upload className="size-4" />
-              Ir a Carga inicial
-            </Link>
-          </Button>
-        </div>
-      </div>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

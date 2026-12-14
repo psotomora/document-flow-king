@@ -923,8 +923,9 @@ public static class RegistrosEndpoints
             var valor = (p.Valor ?? "").Trim();
             if (clave == PasskeyEndpoints.Parametro && valor is not ("0" or "1"))
                 return Results.BadRequest(new { mensaje = "Passkeys solo admite los valores 0 (deshabilitado) o 1 (habilitado)." });
-            if (valor.Length > 200)
-                return Results.BadRequest(new { mensaje = "El valor del parámetro es demasiado largo." });
+            var maximo = clave == PlantillaEstadoCuenta.ClaveCuerpo ? PlantillaEstadoCuenta.MaxCuerpo : 200;
+            if (valor.Length > maximo)
+                return Results.BadRequest(new { mensaje = $"El valor del parámetro no puede exceder {maximo} caracteres." });
             using var cn = db.Abrir();
             if (Saas.EsClaveDeEmpresa(clave)) return Results.BadRequest(new { mensaje = "Clave de parámetro inválida." });
             var claveVista = clave;
@@ -1319,30 +1320,16 @@ public static class RegistrosEndpoints
             if (cfg is null || string.IsNullOrWhiteSpace(cfg.Servidor))
                 return Results.BadRequest(new
                 {
-                    mensaje = "Falta configurar el servidor de correo en Parámetros → Servidor de correo.",
+                    mensaje = "Falta configurar el servidor de correo en Parámetros → Notificaciones.",
                 });
 
             var nombre = string.IsNullOrWhiteSpace(e.NombreArchivo) ? "estado-cuenta.pdf" : e.NombreArchivo!;
-            // El saludo usa el nombre de la persona indicada; si no se digitó, se dirige al cliente.
-            var dirigido = string.IsNullOrWhiteSpace(e.Dirigido)
-                ? $"Estimado cliente <strong>{System.Net.WebUtility.HtmlEncode(e.Cliente)}</strong>"
-                : $"Estimado(a) <strong>{System.Net.WebUtility.HtmlEncode(e.Dirigido!.Trim())}</strong>";
-            // Texto libre opcional del usuario: se limita a 300 caracteres y se codifica en HTML.
-            var libre = (e.Mensaje ?? "").Trim();
-            if (libre.Length > 300) libre = libre[..300];
-            var parrafoLibre = libre.Length == 0
-                ? ""
-                : $"<p>{System.Net.WebUtility.HtmlEncode(libre).Replace("\n", "<br/>")}</p>";
-            var cuerpo =
-                $"<p>{dirigido},</p>" +
-                "<p>Adjunto encontrará su estado de cuenta con el desglose de las facturas pendientes " +
-                $"al {DateTime.Now:dd/MM/yyyy}.</p>" +
-                parrafoLibre +
-                "<p>Cordialmente,<br/><strong>Administración Aplix</strong><br/>Theronix, S. A.</p>";
-
+            var plantilla = PlantillaEstadoCuenta.Renderizar(
+                Saas.Parametros(cn), e.Cliente, e.Dirigido, e.Compania,
+                DateTime.Now.ToString("dd/MM/yyyy"), e.Mensaje);
 
             var (ok, mensaje) = Correo.Enviar(cfg, config["Jwt:Llave"] ?? "", e.Destinatario.Trim(),
-                $"Estado de cuenta · {e.Cliente}", cuerpo, (nombre, pdf));
+                plantilla.Asunto, plantilla.CuerpoHtml, (nombre, pdf));
 
             if (!ok) return Results.BadRequest(new { mensaje });
 
@@ -1370,7 +1357,7 @@ public static class RegistrosEndpoints
             if (cfg is null || string.IsNullOrWhiteSpace(cfg.Servidor))
                 return Results.BadRequest(new
                 {
-                    mensaje = "Falta configurar el servidor de correo en Parámetros → Servidor de correo.",
+                    mensaje = "Falta configurar el servidor de correo en Parámetros → Notificaciones.",
                 });
 
             var comentarios = string.IsNullOrWhiteSpace(e.Comentarios)

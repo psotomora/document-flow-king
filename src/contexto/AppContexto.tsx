@@ -187,7 +187,7 @@ interface EstadoApp {
   pedidosFuenteOrigen: string;
   /** Mensaje del servidor cuando la fuente externa está activa pero no pudo leerse. */
   avisoFuenteExterna: string | null;
-  actualizarParametro: (clave: string, valor: string) => void;
+  actualizarParametro: (clave: string, valor: string) => Promise<boolean>;
   facturasCalculadas: FacturaCalculada[];
   puedeEditar: boolean;
   esAdministrador: boolean;
@@ -523,7 +523,7 @@ export function ProveedorApp({ children }: { children: ReactNode }) {
   /** Ejecuta el cambio (en la API o localmente) y resuelve `true` solo si se guardó. */
   const mutar = useCallback(
     async (ruta: string, metodo: string, cuerpo: unknown, local: () => void): Promise<boolean> => {
-      if (!hayApi()) {
+      if (!modoApi) {
         local();
         return true;
       }
@@ -540,7 +540,7 @@ export function ProveedorApp({ children }: { children: ReactNode }) {
         return false;
       }
     },
-    [recargar, sesionExpirada],
+    [modoApi, recargar, sesionExpirada],
   );
 
   const anotar = useCallback(
