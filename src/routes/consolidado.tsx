@@ -13,7 +13,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { filtrarPorCompania, useApp } from "@/contexto/AppContexto";
-import { calcularSaldoProyectado, calcularSaldosPorBanco, contratosPendientesEnUsd } from "@/lib/calculos";
+import { calcularSaldoProyectado, calcularSaldosPorBanco, contratosPendientesEnUsd, equivalenteEnColones } from "@/lib/calculos";
 import { formatearFecha, formatearMoneda, formatearNumero } from "@/lib/formato";
 import { exportarPdf } from "@/lib/exportar";
 
@@ -82,6 +82,8 @@ function PaginaConsolidado() {
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bancos, pagos, erogaciones, transferencias, facturasCalculadas, pedidos, companiaActiva, tipoCambio, contratosMesUSD]);
+
+  const saldoProyectadoTotalCRC = equivalenteEnColones(proyeccion.saldoProyectadoTotalUSD, tipoCambio);
 
   const filas: [string, string, string][] = [
     [
@@ -215,6 +217,14 @@ function PaginaConsolidado() {
           titulo="Saldo proyectado total (USD)"
           valor={formatearMoneda(proyeccion.saldoProyectadoTotalUSD, "USD")}
           detalle={`Bancos + pedidos pendientes (${origenPedidos}) + facturas pendientes de pago (${origenFacturas}) + contratos por facturar del mes`}
+          tono="primario"
+        />
+        <TarjetaIndicador
+          titulo="Saldo proyectado total (CRC)"
+          valor={saldoProyectadoTotalCRC === null ? "—" : formatearMoneda(saldoProyectadoTotalCRC, "CRC")}
+          detalle={saldoProyectadoTotalCRC === null
+            ? "Registre un tipo de cambio de referencia para calcular el equivalente."
+            : `Equivalente del total USD · último tipo de cambio de referencia ₡${formatearNumero(tipoCambio)}`}
           tono="primario"
         />
       </div>

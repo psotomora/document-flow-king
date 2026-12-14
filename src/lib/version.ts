@@ -1,5 +1,5 @@
 /** Control de versiones de la aplicación. Actualizar en cada entrega. */
-export const APP_VERSION = "1.38.102";
+export const APP_VERSION = "1.38.103";
 export const APP_FECHA_VERSION = "2026-12-14";
 export const APP_NOMBRE = "Aplix Cash Flow Insights";
 
@@ -12,6 +12,7 @@ export interface EntradaVersion {
 
 /** Historial de versiones mostrado en el pie del menú lateral. */
 export const HISTORIAL_VERSIONES: EntradaVersion[] = [
+  { version: "1.38.103", fecha: "2026-12-14", cambios: ["Saldo proyectado: tarjeta de total en CRC junto al total USD, convertida con el último tipo de cambio de referencia registrado. Solo web."] },
   { version: "1.38.102", fecha: "2026-12-14", cambios: ["Movimientos bancarios incluye el débito de origen y crédito de destino de las transferencias, con conversión y filtros por cada cuenta. Solo web; sin API, agente ni SQL."] },
   { version: "1.38.101", fecha: "2026-12-14", cambios: ["Depósitos y pagos: referencia limitada a 80 caracteres con contador; la API 1.38.93 rechaza excesos con un mensaje claro antes de guardar. Actualizar web y API, sin SQL ni agente."] },
   { version: "1.38.100", fecha: "2026-12-14", cambios: ["Transferencias entre bancos: permiten la misma cuenta al convertir USD ↔ CRC, exigen tipo de cambio de referencia y abonan el monto convertido. Actualizar web y API 1.38.92; SQL 32 se aplica automáticamente al iniciar la API."] },

@@ -7,7 +7,21 @@ import {
   calcularSaldoProyectado,
   contratosPendientesEnUsd,
   indicadoresPorMoneda,
+  equivalenteEnColones,
 } from "./calculos";
+
+test("total proyectado en CRC multiplica el total USD por el tipo de cambio de referencia", () => {
+  assert.equal(equivalenteEnColones(100, 515.25), 51525);
+  assert.equal(equivalenteEnColones(100, 520), 52000);
+  assert.equal(equivalenteEnColones(-100, 515.25), -51525);
+  assert.equal(equivalenteEnColones(0, 515.25), 0);
+});
+
+test("sin tipo de cambio válido el equivalente CRC no está disponible", () => {
+  for (const tipoCambio of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+    assert.equal(equivalenteEnColones(100, tipoCambio), null);
+  }
+});
 
 const contrato: ContratoDelMes = {
   contratoId: "c1",

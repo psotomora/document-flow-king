@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## 1.38.103 - 2026-12-14
+
+- Saldo proyectado consolidado: nueva tarjeta «Saldo proyectado total (CRC)» junto al total USD, multiplicado por el último tipo de cambio de referencia registrado.
+- La tarjeta indica la referencia utilizada; sin tipo de cambio válido muestra un aviso en lugar de un importe ficticio. Los cálculos existentes y la exportación no cambian.
+- Producción: actualizar solo la aplicación web; sin API, agente ni scripts SQL.
+
 ## 1.38.102 - 2026-12-14
 
 - Movimientos bancarios muestra cada transferencia como débito de origen y crédito de destino, con referencia, contraparte y comentarios.

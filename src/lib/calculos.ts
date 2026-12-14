@@ -385,6 +385,11 @@ export function equivalenteEnDolares(monto: number, moneda: Moneda, tipoCambio: 
   return tipoCambio > 0 ? monto / tipoCambio : 0;
 }
 
+/** Sin referencia válida no presentar un equivalente en colones inventado. */
+export function equivalenteEnColones(montoUSD: number, tipoCambio: number): number | null {
+  return Number.isFinite(tipoCambio) && tipoCambio > 0 ? montoUSD * tipoCambio : null;
+}
+
 export function inicioDePeriodo(hoyIso: string, periodo: "semanal" | "mensual"): string {
   const hoy = aFecha(hoyIso);
   if (periodo === "semanal") {
