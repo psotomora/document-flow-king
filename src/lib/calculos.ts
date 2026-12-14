@@ -1,4 +1,5 @@
 import type { ContratoDelMes } from "@/lib/contratos";
+import { calcularMontoDestino, monedaDestinoTransferencia } from "./transferencias";
 import type {
   Banco,
   EstadoFactura,
@@ -151,8 +152,8 @@ export function calcularSaldosPorBanco(
       .filter((e) => e.bancoId === banco.id && e.moneda === moneda)
       .reduce((s, e) => s + e.monto, 0);
     const entradas = transferencias
-      .filter((t) => t.cuentaDestinoId === banco.id && t.moneda === moneda)
-      .reduce((s, t) => s + t.monto, 0);
+      .filter((t) => t.cuentaDestinoId === banco.id && monedaDestinoTransferencia(t) === moneda)
+      .reduce((s, t) => s + calcularMontoDestino(t), 0);
     const salidas = transferencias
       .filter((t) => t.cuentaOrigenId === banco.id && t.moneda === moneda)
       .reduce((s, t) => s + t.monto, 0);

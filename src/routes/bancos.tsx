@@ -37,6 +37,12 @@ import {
 import { filtrarPorCompania, useApp } from "@/contexto/AppContexto";
 import type { Banco, Moneda, Transferencia } from "@/data/tipos";
 import { calcularSaldosPorBanco, totalizarSaldos } from "@/lib/calculos";
+import {
+  calcularMontoDestino,
+  monedaDestinoTransferencia,
+  requiereTipoCambio,
+  validarConversionTransferencia,
+} from "@/lib/transferencias";
 import { formatearFecha, formatearMoneda, formatearNumero } from "@/lib/formato";
 import { exportarExcel } from "@/lib/exportar";
 
@@ -154,6 +160,9 @@ function PaginaBancos() {
         "Banco destino": nombreBanco(t.cuentaDestinoId),
         Moneda: t.moneda,
         Monto: t.monto,
+        "Moneda destino": monedaDestinoTransferencia(t),
+        "Monto destino": calcularMontoDestino(t),
+        "Tipo de cambio de referencia": requiereTipoCambio(t) ? t.tipoCambioReferencia ?? "" : "",
         Comentarios: t.comentarios ?? "",
       })),
       usuario.nombre,
@@ -345,8 +354,8 @@ function PaginaBancos() {
           <div>
             <h2 className="text-base font-semibold text-foreground">Transferencias entre bancos</h2>
             <p className="text-sm text-muted-foreground">
-              El monto se rebaja de la cuenta de origen y se suma a la cuenta de destino, en la
-              misma moneda.
+              El monto se rebaja de la cuenta de origen y se suma a la de destino. Entre monedas,
+              el abono se calcula con el tipo de cambio de referencia indicado.
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -396,6 +405,12 @@ function PaginaBancos() {
                   </TableCell>
                   <TableCell className="text-right font-mono tabular-nums">
                     {formatearMoneda(t.monto, t.moneda)}
+                    {requiereTipoCambio(t) ? (
+                      <span className="mt-0.5 block text-xs text-muted-foreground">
+                        → {formatearMoneda(calcularMontoDestino(t), monedaDestinoTransferencia(t))}
+                        {" · TC "}{formatearNumero(t.tipoCambioReferencia ?? 0)}
+                      </span>
+                    ) : null}
                   </TableCell>
                   {conAcciones ? (
                     <TableCell className="whitespace-nowrap text-right">
@@ -455,6 +470,7 @@ function PaginaBancos() {
         abierto={nuevaTransferencia}
         bancos={filtrarPorCompania(bancos, "todas").filter((b) => b.activo)}
         alCerrar={() => setNuevaTransferencia(false)}
+        tipoCambioActual={tipoCambio}
         alGuardar={(t) => {
           agregarTransferencia(t);
           setNuevaTransferencia(false);
@@ -473,6 +489,7 @@ function PaginaBancos() {
               b.id === transferenciaEnEdicion.cuentaDestinoId,
           )}
           alCerrar={() => setTransferenciaEnEdicion(null)}
+          tipoCambioActual={tipoCambio}
           alGuardar={(t) => {
             actualizarTransferencia(transferenciaEnEdicion.id, t);
             setTransferenciaEnEdicion(null);
@@ -571,10 +588,12 @@ function DialogoTransferencia({
   alCerrar,
   alGuardar,
   transferencia,
+  tipoCambioActual,
 }: {
   transferencia?: Transferencia;
   abierto: boolean;
   bancos: Banco[];
+  tipoCambioActual: number;
   alCerrar: () => void;
   alGuardar: (t: Omit<Transferencia, "id">) => void;
 }) {
@@ -584,8 +603,28 @@ function DialogoTransferencia({
   const [origen, setOrigen] = useState(transferencia?.cuentaOrigenId ?? "");
   const [destino, setDestino] = useState(transferencia?.cuentaDestinoId ?? "");
   const [moneda, setMoneda] = useState<Moneda>(transferencia?.moneda ?? "USD");
+  const [monedaDestino, setMonedaDestino] = useState<Moneda>(
+    transferencia ? monedaDestinoTransferencia(transferencia) : "USD",
+  );
   const [monto, setMonto] = useState(transferencia ? String(transferencia.monto) : "");
+  const [tipoCambio, setTipoCambio] = useState(
+    transferencia?.tipoCambioReferencia != null ? String(transferencia.tipoCambioReferencia) : "",
+  );
   const [comentarios, setComentarios] = useState(transferencia?.comentarios ?? "");
+  const conversion = moneda !== monedaDestino;
+  const tipoCambioNumerico = Number(tipoCambio);
+  const montoDestino = calcularMontoDestino({
+    moneda,
+    monedaDestino,
+    monto: Number(monto) || 0,
+    tipoCambioReferencia: tipoCambioNumerico > 0 ? tipoCambioNumerico : null,
+  });
+
+  const sugerirTipoCambio = (nuevaOrigen: Moneda, nuevoDestino: Moneda) => {
+    if (nuevaOrigen !== nuevoDestino && !tipoCambio && tipoCambioActual > 0) {
+      setTipoCambio(String(tipoCambioActual));
+    }
+  };
 
   const limpiar = () => {
     setFecha(hoy);
@@ -593,7 +632,9 @@ function DialogoTransferencia({
     setOrigen("");
     setDestino("");
     setMoneda("USD");
+    setMonedaDestino("USD");
     setMonto("");
+    setTipoCambio("");
     setComentarios("");
   };
 
@@ -613,8 +654,15 @@ function DialogoTransferencia({
       toast.error("Seleccione la cuenta de origen y la de destino.");
       return;
     }
-    if (bancoOrigen.id === bancoDestino.id) {
-      toast.error("La cuenta de destino debe ser distinta a la de origen.");
+    const errorConversion = validarConversionTransferencia({
+      cuentaOrigenId: bancoOrigen.id,
+      cuentaDestinoId: bancoDestino.id,
+      moneda,
+      monedaDestino,
+      tipoCambioReferencia: tipoCambioNumerico > 0 ? tipoCambioNumerico : null,
+    });
+    if (errorConversion) {
+      toast.error(errorConversion);
       return;
     }
     if (!Number.isFinite(valor) || valor <= 0) {
@@ -630,7 +678,9 @@ function DialogoTransferencia({
       companiaDestinoId: bancoDestino.companiaId,
       cuentaDestinoId: bancoDestino.id,
       moneda,
+      monedaDestino,
       monto: valor,
+      tipoCambioReferencia: conversion ? tipoCambioNumerico : null,
       comentarios: comentarios.trim() ? comentarios.trim() : null,
     });
     limpiar();
@@ -650,8 +700,8 @@ function DialogoTransferencia({
         <DialogHeader>
           <DialogTitle>{transferencia ? "Editar transferencia" : "Transferencia entre bancos"}</DialogTitle>
           <DialogDescription>
-            El monto se rebaja de la cuenta de origen y se suma a la de destino. Puede ser entre
-            cuentas de la misma compañía o de compañías distintas.
+            El monto se rebaja de la cuenta de origen y se abona en la de destino. Para convertir
+            entre dólares y colones puede usar la misma cuenta e indicar el tipo de cambio.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4">
@@ -699,7 +749,7 @@ function DialogoTransferencia({
                 </SelectTrigger>
                 <SelectContent>
                   {bancos
-                    .filter((b) => b.id !== origen)
+                    .filter((b) => b.id !== origen || conversion)
                     .map((b) => (
                       <SelectItem key={b.id} value={b.id}>
                         {b.nombre}
@@ -709,10 +759,17 @@ function DialogoTransferencia({
               </Select>
             </div>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-3">
             <div className="grid gap-1.5">
-              <Label htmlFor="t-moneda">Moneda</Label>
-              <Select value={moneda} onValueChange={(v) => setMoneda(v as Moneda)}>
+              <Label htmlFor="t-moneda">Moneda de origen</Label>
+              <Select
+                value={moneda}
+                onValueChange={(v) => {
+                  const nueva = v as Moneda;
+                  setMoneda(nueva);
+                  sugerirTipoCambio(nueva, monedaDestino);
+                }}
+              >
                 <SelectTrigger id="t-moneda">
                   <SelectValue />
                 </SelectTrigger>
@@ -723,7 +780,26 @@ function DialogoTransferencia({
               </Select>
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="t-monto">Monto</Label>
+              <Label htmlFor="t-moneda-destino">Moneda de destino</Label>
+              <Select
+                value={monedaDestino}
+                onValueChange={(v) => {
+                  const nueva = v as Moneda;
+                  setMonedaDestino(nueva);
+                  sugerirTipoCambio(moneda, nueva);
+                }}
+              >
+                <SelectTrigger id="t-moneda-destino">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="USD">USD</SelectItem>
+                  <SelectItem value="CRC">CRC</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="t-monto">Monto de origen</Label>
               <Input
                 id="t-monto"
                 type="number"
@@ -734,6 +810,29 @@ function DialogoTransferencia({
               />
             </div>
           </div>
+          {conversion ? (
+            <div className="grid gap-4 rounded-lg border border-border bg-muted/30 p-3 sm:grid-cols-2">
+              <div className="grid gap-1.5">
+                <Label htmlFor="t-tipo-cambio">Tipo de cambio de referencia</Label>
+                <Input
+                  id="t-tipo-cambio"
+                  type="number"
+                  step="0.000001"
+                  min="0"
+                  value={tipoCambio}
+                  onChange={(e) => setTipoCambio(e.target.value)}
+                  placeholder="Colones por USD"
+                />
+                <p className="text-xs text-muted-foreground">Colones por un dólar (CRC/USD).</p>
+              </div>
+              <div className="grid content-center gap-1 text-sm">
+                <span className="text-muted-foreground">Monto que se abonará</span>
+                <strong className="font-mono text-lg tabular-nums" aria-live="polite">
+                  {formatearMoneda(montoDestino, monedaDestino)}
+                </strong>
+              </div>
+            </div>
+          ) : null}
           <div className="grid gap-1.5">
             <Label htmlFor="t-coment">Comentarios</Label>
             <Textarea
@@ -747,7 +846,13 @@ function DialogoTransferencia({
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={alCerrar}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              limpiar();
+              alCerrar();
+            }}
+          >
             Cancelar
           </Button>
           <Button onClick={guardar}>Registrar transferencia</Button>

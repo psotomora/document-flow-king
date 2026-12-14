@@ -174,6 +174,8 @@ public class TransferenciaDto
     public string CuentaDestinoId { get; set; } = "";
     public string Moneda { get; set; } = "";
     public decimal Monto { get; set; }
+    public string? MonedaDestino { get; set; }
+    public decimal? TipoCambioReferencia { get; set; }
     public string? Comentarios { get; set; }
     public string? CreadoPor { get; set; }
     public string? CreadoEn { get; set; }
@@ -671,4 +673,6 @@ public record NuevaTransferencia(
     string CuentaDestinoId,
     string Moneda,
     decimal Monto,
-    string? Comentarios);
+    string? Comentarios,
+    string? MonedaDestino = null,
+    decimal? TipoCambioReferencia = null);

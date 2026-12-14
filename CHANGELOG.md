@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## 1.38.100 - 2026-12-14
+
+- Transferencias entre bancos: se puede seleccionar la misma cuenta como origen y destino cuando se convierte entre USD y CRC; la misma cuenta con igual moneda sigue rechazada.
+- El formulario incorpora moneda de destino, tipo de cambio de referencia obligatorio y monto de destino calculado. USD → CRC multiplica y CRC → USD divide, con redondeo a centavos.
+- Saldos, historial y exportación usan la moneda y el monto convertido del destino; las transferencias históricas conservan su comportamiento. Cancelar y reabrir el formulario ya no conserva datos de la operación anterior.
+- API 1.38.92 valida las mismas reglas. SQL 32 agrega moneda destino y tipo de cambio, y se aplica automáticamente al iniciar la API; no se ejecuta manualmente ni se actualiza el agente.
+- Producción: actualizar aplicación web y API.
+
 ## 1.38.99 - 2026-12-04
 
 - Llaves de acceso: las nuevas llaves se identifican en el dispositivo como «correo · Cash Flow» y «nombre · Cash Flow», igual que la distinción por sistema incorporada en CRM+. Las llaves existentes conservan su nombre y no requieren volver a registrarse.

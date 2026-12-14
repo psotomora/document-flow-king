@@ -104,6 +104,10 @@ export interface Transferencia {
   cuentaDestinoId: string;
   moneda: Moneda;
   monto: number;
+  /** Moneda del abono; ausente en registros históricos equivale a la moneda de origen. */
+  monedaDestino?: Moneda;
+  /** Colones por un dólar; obligatorio cuando origen y destino usan monedas distintas. */
+  tipoCambioReferencia?: number | null;
   comentarios?: string | null;
   /** Usuario que registró la transferencia. */
   creadoPor?: string | null;

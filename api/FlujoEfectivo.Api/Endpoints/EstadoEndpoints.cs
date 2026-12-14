@@ -70,7 +70,7 @@ public static class EstadoEndpoints
                        CAST(t.CuentaOrigenId AS NVARCHAR(20)) AS CuentaOrigenId,
                        CAST(t.CompaniaDestinoId AS NVARCHAR(20)) AS CompaniaDestinoId,
                        CAST(t.CuentaDestinoId AS NVARCHAR(20)) AS CuentaDestinoId,
-                       t.Moneda, t.Monto, t.Comentarios,
+                       t.Moneda, t.Monto, t.MonedaDestino, t.TipoCambioReferencia, t.Comentarios,
                        u.NombreCompleto AS CreadoPor,
                        CONVERT(VARCHAR(19), t.CreadoEn, 126) AS CreadoEn
                 FROM flujo.Transferencia t

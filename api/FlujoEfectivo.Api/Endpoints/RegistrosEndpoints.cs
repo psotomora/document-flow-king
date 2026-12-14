@@ -78,6 +78,33 @@ public static class RegistrosEndpoints
     private static int Id(string valor) =>
         int.TryParse(valor, out var n) ? n : throw new ArgumentException($"Identificador inválido: {valor}");
 
+    public static string MonedaDestino(NuevaTransferencia t) =>
+        string.IsNullOrWhiteSpace(t.MonedaDestino) ? t.Moneda : t.MonedaDestino;
+
+    public static decimal? TipoCambioReferencia(NuevaTransferencia t) =>
+        MonedaDestino(t) == t.Moneda ? null : t.TipoCambioReferencia;
+
+    public static decimal MontoDestino(NuevaTransferencia t)
+    {
+        var tipoCambio = TipoCambioReferencia(t);
+        if (tipoCambio is null) return t.Monto;
+        var convertido = t.Moneda == "USD" ? t.Monto * tipoCambio.Value : t.Monto / tipoCambio.Value;
+        return Math.Round(convertido, 2, MidpointRounding.AwayFromZero);
+    }
+
+    public static string? ValidarTransferencia(NuevaTransferencia t)
+    {
+        if (t.Monto <= 0) return "El monto debe ser mayor que cero.";
+        var destino = MonedaDestino(t);
+        if ((t.Moneda != "USD" && t.Moneda != "CRC") || (destino != "USD" && destino != "CRC"))
+            return "Las monedas de origen y destino deben ser USD o CRC.";
+        if (t.CuentaOrigenId == t.CuentaDestinoId && destino == t.Moneda)
+            return "La cuenta de destino debe ser distinta a la de origen, salvo que convierta a otra moneda.";
+        if (destino != t.Moneda && (t.TipoCambioReferencia is null || t.TipoCambioReferencia <= 0))
+            return "Indique un tipo de cambio de referencia mayor que cero para convertir entre monedas.";
+        return null;
+    }
+
     public static void MapRegistros(this IEndpointRouteBuilder g)
     {
         g.MapPost("/companias", (DatosCompania c, HttpContext ctx, Db db) => GuardarCompania(null, c, ctx, db));
@@ -359,24 +386,24 @@ public static class RegistrosEndpoints
         g.MapPost("/transferencias", (NuevaTransferencia t, HttpContext ctx, Db db) =>
         {
             if (!ctx.User.PuedeEditar()) return SinPermiso();
-            if (t.Monto <= 0) return Results.BadRequest(new { mensaje = "El monto debe ser mayor que cero." });
-            if (t.CuentaOrigenId == t.CuentaDestinoId)
-                return Results.BadRequest(new { mensaje = "La cuenta de destino debe ser distinta a la de origen." });
+            var error = ValidarTransferencia(t);
+            if (error is not null) return Results.BadRequest(new { mensaje = error });
 
             using var cn = db.Abrir();
             var id = cn.ExecuteScalar<int>(
                 """
                 INSERT INTO flujo.Transferencia
-                    (Fecha, Referencia, CompaniaOrigenId, CuentaOrigenId, CompaniaDestinoId, CuentaDestinoId, Moneda, Monto, Comentarios, CreadoPor)
+                    (Fecha, Referencia, CompaniaOrigenId, CuentaOrigenId, CompaniaDestinoId, CuentaDestinoId, Moneda, Monto, MonedaDestino, TipoCambioReferencia, Comentarios, CreadoPor)
                 OUTPUT INSERTED.TransferenciaId
-                VALUES (@Fecha, @Referencia, @CompaniaOrigenId, @CuentaOrigenId, @CompaniaDestinoId, @CuentaDestinoId, @Moneda, @Monto, @Comentarios, @CreadoPor)
+                VALUES (@Fecha, @Referencia, @CompaniaOrigenId, @CuentaOrigenId, @CompaniaDestinoId, @CuentaDestinoId, @Moneda, @Monto, @MonedaDestino, @TipoCambioReferencia, @Comentarios, @CreadoPor)
                 """,
                 new
                 {
                     Fecha = DateTime.Parse(t.Fecha), t.Referencia,
                     CompaniaOrigenId = Id(t.CompaniaOrigenId), CuentaOrigenId = Id(t.CuentaOrigenId),
                     CompaniaDestinoId = Id(t.CompaniaDestinoId), CuentaDestinoId = Id(t.CuentaDestinoId),
-                    t.Moneda, t.Monto, t.Comentarios, CreadoPor = ctx.User.UsuarioId(),
+                    t.Moneda, t.Monto, MonedaDestino = MonedaDestino(t),
+                    TipoCambioReferencia = TipoCambioReferencia(t), t.Comentarios, CreadoPor = ctx.User.UsuarioId(),
                 });
 
             Db.Auditar(cn, ctx.User.UsuarioId(), ctx.User.NombreUsuario(), "Transferencias",
@@ -394,9 +421,8 @@ public static class RegistrosEndpoints
                 new { id = ctx.User.UsuarioId() });
             if (!permitido)
                 return Results.Json(new { mensaje = "No tiene el privilegio para editar transferencias." }, statusCode: 403);
-            if (t.Monto <= 0) return Results.BadRequest(new { mensaje = "El monto debe ser mayor que cero." });
-            if (t.CuentaOrigenId == t.CuentaDestinoId)
-                return Results.BadRequest(new { mensaje = "La cuenta de destino debe ser distinta a la de origen." });
+            var error = ValidarTransferencia(t);
+            if (error is not null) return Results.BadRequest(new { mensaje = error });
 
             var anterior = cn.QueryFirstOrDefault<string>(
                 "SELECT CONCAT(Referencia, ' · ', Moneda, ' ', Monto, '; cuenta ', CuentaOrigenId, ' → cuenta ', CuentaDestinoId) FROM flujo.Transferencia WHERE TransferenciaId=@id",
@@ -409,7 +435,8 @@ public static class RegistrosEndpoints
                     Fecha=@Fecha, Referencia=@Referencia,
                     CompaniaOrigenId=@CompaniaOrigenId, CuentaOrigenId=@CuentaOrigenId,
                     CompaniaDestinoId=@CompaniaDestinoId, CuentaDestinoId=@CuentaDestinoId,
-                    Moneda=@Moneda, Monto=@Monto, Comentarios=@Comentarios
+                    Moneda=@Moneda, Monto=@Monto, MonedaDestino=@MonedaDestino,
+                    TipoCambioReferencia=@TipoCambioReferencia, Comentarios=@Comentarios
                 WHERE TransferenciaId=@TransferenciaId
                 """,
                 new
@@ -417,7 +444,8 @@ public static class RegistrosEndpoints
                     Fecha = DateTime.Parse(t.Fecha), t.Referencia,
                     CompaniaOrigenId = Id(t.CompaniaOrigenId), CuentaOrigenId = Id(t.CuentaOrigenId),
                     CompaniaDestinoId = Id(t.CompaniaDestinoId), CuentaDestinoId = Id(t.CuentaDestinoId),
-                    t.Moneda, t.Monto, t.Comentarios, TransferenciaId = Id(id),
+                    t.Moneda, t.Monto, MonedaDestino = MonedaDestino(t),
+                    TipoCambioReferencia = TipoCambioReferencia(t), t.Comentarios, TransferenciaId = Id(id),
                 });
 
             Db.Auditar(cn, ctx.User.UsuarioId(), ctx.User.NombreUsuario(), "Transferencias",
