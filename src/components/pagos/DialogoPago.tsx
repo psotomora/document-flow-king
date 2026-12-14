@@ -14,6 +14,7 @@ import type { Moneda } from "@/data/tipos";
 import { formatearMoneda, formatearNumero } from "@/lib/formato";
 import { montoPagoEnMonedaFactura } from "@/lib/calculos";
 import { facturasParaPago, montoReferenciaPago } from "@/lib/pagos-facturas";
+import { MAX_REFERENCIA_PAGO } from "@/lib/referencias-pago";
 
 export function DialogoPago({
   abierto,
@@ -276,9 +277,12 @@ export function DialogoPago({
             <Label htmlFor="p-ref">Referencia</Label>
             <Input
               id="p-ref"
+              maxLength={MAX_REFERENCIA_PAGO}
+              aria-describedby="p-ref-ayuda"
               value={referencia}
               onChange={(e) => setReferencia(e.target.value)}
             />
+            <p id="p-ref-ayuda" className="text-xs text-muted-foreground">Máximo {MAX_REFERENCIA_PAGO} caracteres ({referencia.length}/{MAX_REFERENCIA_PAGO}).</p>
           </div>
         </div>
         <DialogFooter>

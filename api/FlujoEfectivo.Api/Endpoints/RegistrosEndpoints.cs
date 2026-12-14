@@ -81,6 +81,13 @@ public static class RegistrosEndpoints
     public static string MonedaDestino(NuevaTransferencia t) =>
         string.IsNullOrWhiteSpace(t.MonedaDestino) ? t.Moneda : t.MonedaDestino;
 
+    public const int MaxReferenciaPago = 80;
+
+    public static string? ValidarReferenciaPago(string? referencia) =>
+        referencia?.Length > MaxReferenciaPago
+            ? $"La referencia no puede exceder {MaxReferenciaPago} caracteres."
+            : null;
+
     public static decimal? TipoCambioReferencia(NuevaTransferencia t) =>
         MonedaDestino(t) == t.Moneda ? null : t.TipoCambioReferencia;
 
@@ -162,6 +169,8 @@ public static class RegistrosEndpoints
         g.MapPost("/pagos", (NuevoPago p, HttpContext ctx, Db db, IConfiguration config) =>
         {
             if (!ctx.User.PuedeEditar()) return SinPermiso();
+            if (ValidarReferenciaPago(p.Referencia) is { } errorReferencia)
+                return Results.BadRequest(new { mensaje = errorReferencia });
             using var cn = db.Abrir();
 
             // Depósito: crédito a la cuenta sin factura (el filtro /api valida el banco del inquilino).
@@ -1384,6 +1393,9 @@ public static class RegistrosEndpoints
         g.MapPost("/importacion/lote", (LoteImportacion lote, HttpContext ctx, Db db) =>
         {
             if (!ctx.User.PuedeEditar()) return SinPermiso();
+            foreach (var pago in lote.Pagos ?? [])
+                if (ValidarReferenciaPago(pago.Referencia) is { } errorReferencia)
+                    return Results.BadRequest(new { mensaje = errorReferencia });
             using var cn = db.Abrir();
             using var tx = cn.BeginTransaction();
             var insertadas = 0;

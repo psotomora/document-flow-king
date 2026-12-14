@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { filtrarPorCompania, useApp } from "@/contexto/AppContexto";
 import type { Moneda } from "@/data/tipos";
+import { MAX_REFERENCIA_PAGO } from "@/lib/referencias-pago";
 
 /** Depósito: crédito a una cuenta bancaria sin factura asociada. */
 export function DialogoDeposito() {
@@ -100,7 +101,8 @@ export function DialogoDeposito() {
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="dep-ref">Referencia</Label>
-            <Input id="dep-ref" value={referencia} onChange={(e) => setReferencia(e.target.value)} />
+            <Input id="dep-ref" maxLength={MAX_REFERENCIA_PAGO} aria-describedby="dep-ref-ayuda" value={referencia} onChange={(e) => setReferencia(e.target.value)} />
+            <p id="dep-ref-ayuda" className="text-xs text-muted-foreground">Máximo {MAX_REFERENCIA_PAGO} caracteres ({referencia.length}/{MAX_REFERENCIA_PAGO}).</p>
           </div>
         </div>
         <DialogFooter>

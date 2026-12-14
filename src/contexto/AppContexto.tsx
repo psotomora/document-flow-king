@@ -1,4 +1,5 @@
 import { marcarPagado, quitarMarcaPagado } from "@/lib/pago-cash-flow";
+import { validarReferenciaPago } from "@/lib/referencias-pago";
 import { erogacionDeDocumento, validarPagoDocumento, type DatosPagoDocumento } from "@/lib/pago-documento-erogacion";
 import { marcarSaldada, quitarMarcaSaldada } from "@/lib/saldada-cash-flow";
 import {
@@ -1216,11 +1217,14 @@ export function ProveedorApp({ children }: { children: ReactNode }) {
           setPagos((prev) => prev.filter((p) => p.facturaId !== id));
           if (f) anotar("Facturas", f.numero, "Eliminación", undefined, `Monto: ${f.monto}`);
         }),
-      agregarPago: (p) =>
-        mutar("/pagos", "POST", p, () => {
+      agregarPago: (p) => {
+        const error = validarReferenciaPago(p.referencia);
+        if (error) { toast.error(error); return Promise.resolve(false); }
+        return mutar("/pagos", "POST", p, () => {
           setPagos((prev) => [{ ...p, id: nuevoId("p") }, ...prev]);
           anotar("Pagos", p.referencia ?? "Pago", "Creación", `Monto: ${p.monto}`);
-        }),
+        });
+      },
       eliminarPago: (id) =>
         mutar(`/pagos/${id}`, "DELETE", undefined, () => {
           const p = pagos.find((x) => x.id === id);

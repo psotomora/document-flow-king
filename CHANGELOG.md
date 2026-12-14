@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## 1.38.101 - 2026-12-14
+
+- Depósitos: la referencia permite como máximo 80 caracteres, según la capacidad existente, y muestra el límite y contador antes de guardar.
+- El registro de pagos usa la misma protección. Todas las entradas de pagos validan el límite antes de enviar y la API 1.38.93 lo comprueba antes de guardar pagos o importar un lote, sin recortar referencias existentes.
+- Producción: actualizar aplicación web y API; sin scripts SQL nuevos ni actualización del agente.
+
 ## 1.38.100 - 2026-12-14
 
 - Transferencias entre bancos: se puede seleccionar la misma cuenta como origen y destino cuando se convierte entre USD y CRC; la misma cuenta con igual moneda sigue rechazada.
