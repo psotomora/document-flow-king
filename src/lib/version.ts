@@ -1,5 +1,5 @@
 /** Control de versiones de la aplicación. Actualizar en cada entrega. */
-export const APP_VERSION = "1.38.104";
+export const APP_VERSION = "1.38.105";
 export const APP_FECHA_VERSION = "2026-12-14";
 export const APP_NOMBRE = "Aplix Cash Flow Insights";
 
@@ -12,6 +12,7 @@ export interface EntradaVersion {
 
 /** Historial de versiones mostrado en el pie del menú lateral. */
 export const HISTORIAL_VERSIONES: EntradaVersion[] = [
+  { version: "1.38.105", fecha: "2026-12-14", cambios: ["SQL 32 usa SQL dinámico para las columnas nuevas, de modo que la API 1.38.95 lo aplica sola al arrancar sin el error «Invalid column name MonedaDestino». Solo API."] },
   { version: "1.38.104", fecha: "2026-12-14", cambios: ["Parámetros se reorganiza en Conexión, Seguridad, Integración, Notificaciones y General; se retira Carga inicial y la bitácora duplicada. Notificaciones agrega plantilla por empresa para estados de cuenta, aplicada por la API 1.38.94. Actualizar web y API, sin SQL ni agente."] },
   { version: "1.38.103", fecha: "2026-12-14", cambios: ["Saldo proyectado: tarjeta de total en CRC junto al total USD, convertida con el último tipo de cambio de referencia registrado. Solo web."] },
   { version: "1.38.102", fecha: "2026-12-14", cambios: ["Movimientos bancarios incluye el débito de origen y crédito de destino de las transferencias, con conversión y filtros por cada cuenta. Solo web; sin API, agente ni SQL."] },

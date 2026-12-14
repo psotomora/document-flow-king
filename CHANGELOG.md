@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## 1.38.105 - 2026-12-14
+
+- SQL 32: las instrucciones que usan las columnas nuevas se ejecutan con SQL dinámico, evitando «Invalid column name 'MonedaDestino'» al arrancar la API 1.38.95. Solo API.
+
 ## 1.38.104 - 2026-12-14
 
 - Parámetros queda organizado en las pestañas Conexión, Seguridad, Integración, Notificaciones y General; la pestaña seleccionada se conserva en la URL y los enlaces existentes siguen funcionando.
