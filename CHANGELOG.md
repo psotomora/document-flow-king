@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## 1.38.106 - 2026-12-14
+
+- Parámetros: la pestaña General pasa al inicio y se abre por defecto. Solo web.
+
 ## 1.38.105 - 2026-12-14
 
 - SQL 32: las instrucciones que usan las columnas nuevas se ejecutan con SQL dinámico, evitando «Invalid column name 'MonedaDestino'» al arrancar la API 1.38.95. Solo API.

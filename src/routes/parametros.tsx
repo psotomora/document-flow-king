@@ -60,7 +60,7 @@ export const Route = createFileRoute("/parametros")({
       {
         name: "description",
         content:
-          "Configuración del sistema por secciones: conexión, seguridad, integración, notificaciones y preferencias generales.",
+          "Configuración del sistema por secciones: general, conexión, seguridad, integración y notificaciones.",
       },
       { property: "og:title", content: "Parámetros | Aplix Cash Flow Insights" },
       {
@@ -99,10 +99,10 @@ function PaginaParametros() {
   const verConexionDirecta = mostrarConexionDirecta(modoApi, sesionSaas);
   const navigate = Route.useNavigate();
   const { pestana } = Route.useSearch();
-  const pestanaSolicitada = pestana ?? "conexion";
-  const pestanaActiva = ["conexion", "seguridad", "integracion", "notificaciones", "general"].includes(pestanaSolicitada)
+  const pestanaSolicitada = pestana ?? "general";
+  const pestanaActiva = ["general", "conexion", "seguridad", "integracion", "notificaciones"].includes(pestanaSolicitada)
     ? pestanaSolicitada
-    : "conexion";
+    : "general";
   const [valor, setValor] = useState(String(tipoCambio));
   const [nota, setNota] = useState("");
   const [versionApi, setVersionApi] = useState<string | null>(null);
@@ -242,7 +242,7 @@ function PaginaParametros() {
       <EncabezadoPagina
         titulo="Parámetros"
         requerimiento="RF-007"
-        descripcion="Organice la conexión, la seguridad, la integración, las notificaciones y las preferencias generales del sistema."
+        descripcion="Organice las preferencias generales, la conexión, la seguridad, la integración y las notificaciones del sistema."
       />
 
       {!esAdministrador ? (
@@ -284,11 +284,11 @@ function PaginaParametros() {
           aria-label="Secciones de configuración"
           className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-5"
         >
+          <TabsTrigger value="general" className="min-h-9">General</TabsTrigger>
           <TabsTrigger value="conexion" className="min-h-9">Conexión</TabsTrigger>
           <TabsTrigger value="seguridad" className="min-h-9">Seguridad</TabsTrigger>
           <TabsTrigger value="integracion" className="min-h-9">Integración</TabsTrigger>
           <TabsTrigger value="notificaciones" className="min-h-9">Notificaciones</TabsTrigger>
-          <TabsTrigger value="general" className="min-h-9">General</TabsTrigger>
         </TabsList>
 
         <TabsContent value="conexion" className="mt-0 space-y-4">
