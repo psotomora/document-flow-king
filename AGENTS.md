@@ -40,3 +40,5 @@ Receivable projections use calcularSaldoProyectado with the same calculated invo
 - Bank deposits are Pago rows with no invoice (FacturaId empty, Metodo "Depósito", AplicaFactura=0) so bank balances, tenant bank scoping and reports reuse the payment path without SQL changes; bank balance cards use TarjetasSaldosBancos (calcularSaldosPorBanco) to match the Bancos screen.
 - Payment reference limits use referencias-pago in web entry and RegistrosEndpoints.ValidarReferenciaPago before API payment/import writes; count UTF-16 units to match NVARCHAR capacity and reject overflow without silently truncating stored values.
 - Currency-converting transfers allow the same account only across currencies; web conversion lives in src/lib/transferencias.ts and API validation in RegistrosEndpoints, with MonedaDestino/TipoCambioReferencia persisted so every balance uses the converted credit.
+
+- Bank-movement transfer rows use movimientosTransferencias and the shared conversion helpers, filtering each side by its company; transfer rows never suggest invoice payments, preventing false matches.

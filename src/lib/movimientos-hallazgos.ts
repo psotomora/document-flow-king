@@ -18,6 +18,7 @@ export interface MovimientoParaHallazgos {
   tipo: TipoMovimiento;
   referencia: string;
   documentoId?: string | null;
+  transferenciaId?: string;
 }
 
 export interface HallazgoMovimiento {
@@ -34,6 +35,7 @@ export function hallazgosMovimiento(
   pagos: Pago[],
   facturas: Factura[],
 ): HallazgoMovimiento[] {
+  if (movimiento.transferenciaId) return [];
   const monto = Math.abs(movimiento.monto);
   if (movimiento.tipo === "Débito") {
     return documentos.filter((d) => d.companiaId === movimiento.companiaId &&

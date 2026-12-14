@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## 1.38.102 - 2026-12-14
+
+- Movimientos bancarios muestra cada transferencia como débito de origen y crédito de destino, con referencia, contraparte y comentarios.
+- Los filtros de compañía, banco, moneda, tipo y fechas se aplican a cada lado; los totales incluyen el crédito convertido y conservan las transferencias históricas sin conversión.
+- Las transferencias se identifican como tales, sin sugerir pagos de facturas o documentos.
+- Producción: actualizar solo la aplicación web; sin API, agente ni scripts SQL.
+
 ## 1.38.101 - 2026-12-14
 
 - Depósitos: la referencia permite como máximo 80 caracteres, según la capacidad existente, y muestra el límite y contador antes de guardar.

@@ -24,12 +24,13 @@ import { fechaEnPeriodo, type PeriodoFecha } from "@/lib/filtros-fecha";
 import { formatearFecha, formatearMoneda } from "@/lib/formato";
 import { useFiltroGuardado } from "@/lib/preferencias";
 import { TIPOS_MOVIMIENTO, filtrarTiposMovimiento, hallazgosMovimiento, type TipoMovimiento } from "@/lib/movimientos-hallazgos";
+import { movimientosTransferencias } from "@/lib/movimientos-transferencias";
 
 export const Route = createFileRoute("/movimientos")({
   head: () => ({
     meta: [
       { title: "Movimientos bancarios | Aplix Cash Flow Insights" },
-      { name: "description", content: "Cobros y erogaciones por banco y fechas, con conciliación de estados de cuenta en una sola pantalla." },
+      { name: "description", content: "Cobros, erogaciones y transferencias por banco y fechas, con conciliación de estados de cuenta en una sola pantalla." },
       { property: "og:title", content: "Movimientos bancarios | Aplix Cash Flow Insights" },
       { property: "og:description", content: "Concilie créditos y débitos del estado de cuenta por banco." },
       { property: "og:type", content: "website" },
@@ -53,7 +54,7 @@ function TarjetaContraible({ id, titulo, children }: { id: string; titulo: strin
 }
 
 function PaginaMovimientos() {
-  const { pagos, erogaciones, bancos, facturas, documentosPorPagar, companiaActiva, puedeEditar, hoy } = useApp();
+  const { pagos, erogaciones, transferencias, bancos, facturas, documentosPorPagar, companiaActiva, puedeEditar, hoy } = useApp();
   const [bancoId, setBancoId] = useFiltroGuardado("movimientos", "bancoId", "todos");
   const [moneda, setMoneda] = useFiltroGuardado<Moneda | "todas">("movimientos", "moneda", "todas");
   const [tipos, setTipos] = useFiltroGuardado<TipoMovimiento[]>("movimientos", "tipos", [...TIPOS_MOVIMIENTO]);
@@ -80,8 +81,9 @@ function PaginaMovimientos() {
       id: `e-${e.id}`, registroId: e.id, companiaId: e.companiaId, ...(e.documentoPagoId ? { documentoId: e.documentoPagoId } : {}), fecha: e.fecha, bancoId: e.bancoId, moneda: e.moneda, tipo: "Débito" as const,
       referencia: e.numeroTransferencia ?? "", detalle: e.proveedor ?? "", monto: -e.monto,
     }));
-    return filtrarTiposMovimiento([...creditos, ...debitos], tipos).sort((a, b) => b.fecha.localeCompare(a.fecha));
-  }, [pagos, erogaciones, bancosCompania, companiaActiva, bancoId, moneda, tipos, periodo, hoy, fechaInicio, fechaFin]);
+    const traslados = movimientosTransferencias(transferencias, bancos, companiaActiva).filter(ok);
+    return filtrarTiposMovimiento([...creditos, ...debitos, ...traslados], tipos).sort((a, b) => b.fecha.localeCompare(a.fecha));
+  }, [pagos, erogaciones, transferencias, bancos, bancosCompania, companiaActiva, bancoId, moneda, tipos, periodo, hoy, fechaInicio, fechaFin]);
 
   const hallazgos = useMemo(() => new Map(filas.map((f) => [f.id, hallazgosMovimiento(f, documentosPorPagar, pagos, facturas)])), [filas, documentosPorPagar, pagos, facturas]);
 
@@ -94,7 +96,7 @@ function PaginaMovimientos() {
 
   return (
     <div className="space-y-4">
-      <EncabezadoPagina titulo="Movimientos bancarios" descripcion="Cobros y erogaciones por banco, y conciliación de estados de cuenta." />
+      <EncabezadoPagina titulo="Movimientos bancarios" descripcion="Cobros, erogaciones y transferencias por banco, y conciliación de estados de cuenta." />
 
       {puedeEditar && (
         <>
@@ -185,7 +187,7 @@ function PaginaMovimientos() {
                   <TableCell>{f.detalle}</TableCell>
                   <TableCell className={`text-right font-mono tabular-nums ${f.monto < 0 ? "text-destructive" : ""}`}>{formatearMoneda(f.monto, f.moneda)}</TableCell>
                   <TableCell>
-                    {!hallazgos.get(f.id)?.length ? <span className="text-muted-foreground">Sin coincidencias</span> : (
+                    {"transferenciaId" in f ? <span className="text-muted-foreground">Transferencia entre bancos</span> : !hallazgos.get(f.id)?.length ? <span className="text-muted-foreground">Sin coincidencias</span> : (
                       <Popover>
                         <PopoverTrigger asChild>
                           <Button variant="outline" size="sm" aria-label={`Ver coincidencias de ${f.referencia || f.id}`}>
