@@ -92,6 +92,9 @@ function PaginaUsuario() {
     actual?.editarTransferencias ?? false,
   );
   const [editarCatalogos, setEditarCatalogos] = useState(actual?.editarCatalogos ?? false);
+  const [editarProyeccionGastos, setEditarProyeccionGastos] = useState(
+    actual?.editarProyeccionGastos ?? false,
+  );
 
   const volver = () => void navigate({ to: "/acceso" });
 
@@ -145,6 +148,7 @@ function PaginaUsuario() {
           trasladarContratosHistorico,
           editarTransferencias,
           editarCatalogos,
+          editarProyeccionGastos,
         });
         toast.success("Usuario creado");
       } else {
@@ -161,6 +165,7 @@ function PaginaUsuario() {
           trasladarContratosHistorico,
           editarTransferencias,
           editarCatalogos,
+          editarProyeccionGastos,
         });
         toast.success("Usuario actualizado");
       }
@@ -338,6 +343,19 @@ function PaginaUsuario() {
                 checked={perfil === "administrador" ? true : editarCatalogos}
                 disabled={perfil === "administrador"}
                 onCheckedChange={setEditarCatalogos}
+              />
+            </div>
+            <div className="flex items-center justify-between gap-3 rounded-md bg-muted/40 p-2.5">
+              <div>
+                <p className="text-sm font-medium">Ajustar proyección de gastos</p>
+                <p className="text-xs text-muted-foreground">
+                  Permite subir la plantilla, agregar rubros y modificar montos en Proyección de gastos.
+                </p>
+              </div>
+              <Switch
+                checked={perfil === "administrador" ? true : editarProyeccionGastos}
+                disabled={perfil === "administrador"}
+                onCheckedChange={setEditarProyeccionGastos}
               />
             </div>
           </div>

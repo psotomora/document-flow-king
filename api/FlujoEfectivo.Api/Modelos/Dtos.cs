@@ -24,6 +24,7 @@ public class UsuarioAdminDto
     public bool TrasladarContratosHistorico { get; set; }
     public bool EditarTransferencias { get; set; }
     public bool EditarCatalogos { get; set; }
+    public bool EditarProyeccionGastos { get; set; }
 }
 
 public class CompaniaDto
@@ -371,7 +372,8 @@ public record NuevoUsuario(
     bool? AsignarFacturaContrato = null,
     bool? TrasladarContratosHistorico = null,
     bool? EditarTransferencias = null,
-    bool? EditarCatalogos = null);
+    bool? EditarCatalogos = null,
+    bool? EditarProyeccionGastos = null);
 
 public record CambioUsuario(
     string? Nombre,
@@ -390,7 +392,8 @@ public record CambioUsuario(
     bool? AsignarFacturaContrato = null,
     bool? TrasladarContratosHistorico = null,
     bool? EditarTransferencias = null,
-    bool? EditarCatalogos = null);
+    bool? EditarCatalogos = null,
+    bool? EditarProyeccionGastos = null);
 
 public record LoginResponse(string Token, UsuarioDto Usuario, DateTime Expira);
 
@@ -676,3 +679,30 @@ public record NuevaTransferencia(
     string? Comentarios,
     string? MonedaDestino = null,
     decimal? TipoCambioReferencia = null);
+
+/* ------------------------- Proyección de gastos ------------------------- */
+
+/// <summary>Rubro de gasto con sus montos mensuales (clave YYYY-MM).</summary>
+public class RubroGastoDto
+{
+    public string Id { get; set; } = "";
+    public string CompaniaId { get; set; } = "";
+    public string Nombre { get; set; } = "";
+    public string Moneda { get; set; } = "USD";
+    public int Orden { get; set; }
+    public Dictionary<string, decimal> Montos { get; set; } = new();
+}
+
+public record NuevoRubroGasto(string CompaniaId, string Nombre, string Moneda);
+
+public record CambioRubroGasto(string Nombre, string Moneda);
+
+/// <summary>Ajuste de un monto; HastaPeriodo repite el valor en los meses siguientes.</summary>
+public record AjusteGasto(string Periodo, decimal Monto, string? HastaPeriodo = null);
+
+public record MontoPlantillaGasto(string Periodo, decimal Monto);
+
+public record RubroPlantillaGasto(string Nombre, List<MontoPlantillaGasto>? Montos);
+
+/// <summary>Carga de la plantilla de Excel ya leída por la aplicación web.</summary>
+public record ImportacionGastos(string CompaniaId, string Moneda, List<RubroPlantillaGasto>? Rubros);

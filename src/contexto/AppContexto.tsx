@@ -219,6 +219,7 @@ interface EstadoApp {
     trasladarContratosHistorico?: boolean;
     editarTransferencias?: boolean;
     editarCatalogos?: boolean;
+    editarProyeccionGastos?: boolean;
   }) => Promise<void>;
   actualizarUsuario: (
     id: string,
@@ -240,6 +241,7 @@ interface EstadoApp {
       trasladarContratosHistorico?: boolean;
       editarTransferencias?: boolean;
       editarCatalogos?: boolean;
+      editarProyeccionGastos?: boolean;
     },
   ) => Promise<void>;
   eliminarUsuario: (id: string) => Promise<void>;
@@ -1117,6 +1119,7 @@ export function ProveedorApp({ children }: { children: ReactNode }) {
           trasladarContratosHistorico: datos.trasladarContratosHistorico ?? false,
           editarTransferencias: datos.editarTransferencias ?? false,
           editarCatalogos: datos.editarCatalogos ?? false,
+          editarProyeccionGastos: datos.editarProyeccionGastos ?? false,
         };
         setUsuarios((prev) => [...prev, nuevo]);
         anotar("Seguridad", datos.nombreUsuario, "Creación", `Perfil: ${datos.perfil}`);
@@ -1153,6 +1156,9 @@ export function ProveedorApp({ children }: { children: ReactNode }) {
             : {}),
           ...(cambios.editarCatalogos !== undefined
             ? { editarCatalogos: cambios.editarCatalogos }
+            : {}),
+          ...(cambios.editarProyeccionGastos !== undefined
+            ? { editarProyeccionGastos: cambios.editarProyeccionGastos }
             : {}),
         };
         setUsuarios((prev) =>

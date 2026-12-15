@@ -1,6 +1,6 @@
 /** Control de versiones de la aplicación. Actualizar en cada entrega. */
-export const APP_VERSION = "1.38.106";
-export const APP_FECHA_VERSION = "2026-12-14";
+export const APP_VERSION = "2.0.0";
+export const APP_FECHA_VERSION = "2026-12-15";
 export const APP_NOMBRE = "Aplix Cash Flow Insights";
 
 
@@ -12,6 +12,11 @@ export interface EntradaVersion {
 
 /** Historial de versiones mostrado en el pie del menú lateral. */
 export const HISTORIAL_VERSIONES: EntradaVersion[] = [
+  { version: "2.0.0", fecha: "2026-12-15", cambios: [
+    "Nueva pantalla Proyección → Proyección de gastos: posición de los próximos 12 meses, primero gastos contra el saldo en bancos y luego sumando los ingresos que el sistema ya registra (facturas por cobrar, pedidos pendientes y contratos).",
+    "Gastos por rubro y mes: carga desde plantilla de Excel, alta de rubros y ajuste de montos preguntando si aplica solo al mes o también a los siguientes. Selector USD/CRC recordado por usuario.",
+    "Nuevo privilegio por usuario «Ajustar proyección de gastos». Actualizar web y API 2.0.0; SQL 33 se aplica automáticamente al iniciar la API. Sin cambios en el agente.",
+  ] },
   { version: "1.38.106", fecha: "2026-12-14", cambios: ["Parámetros: la pestaña General pasa al inicio y se abre por defecto. Solo web."] },
   { version: "1.38.105", fecha: "2026-12-14", cambios: ["SQL 32 usa SQL dinámico para las columnas nuevas, de modo que la API 1.38.95 lo aplica sola al arrancar sin el error «Invalid column name MonedaDestino». Solo API."] },
   { version: "1.38.104", fecha: "2026-12-14", cambios: ["Parámetros se reorganiza en Conexión, Seguridad, Integración, Notificaciones y General; se retira Carga inicial y la bitácora duplicada. Notificaciones agrega plantilla por empresa para estados de cuenta, aplicada por la API 1.38.94. Actualizar web y API, sin SQL ni agente."] },

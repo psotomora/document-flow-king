@@ -1,0 +1,1 @@
+- Expense projection math lives in src/lib/proyeccion-gastos.ts and Excel parsing in plantilla-gastos.ts so screen totals and tests cannot diverge; its month grids use plain tables because the shared Table would let month columns be reordered or hidden.

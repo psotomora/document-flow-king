@@ -19,6 +19,7 @@ import {
   ShieldCheck,
   Settings2,
   ShoppingCart,
+  TrendingDown,
   TrendingUp,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
@@ -68,7 +69,10 @@ const navegacion = [
   },
   {
     grupo: "Proyección",
-    items: [{ to: "/proyeccion", etiqueta: "Proyección de cobros", icono: TrendingUp }],
+    items: [
+      { to: "/proyeccion", etiqueta: "Proyección de cobros", icono: TrendingUp },
+      { to: "/proyeccion-gastos", etiqueta: "Proyección de gastos", icono: TrendingDown },
+    ],
   },
   {
     grupo: "Información",

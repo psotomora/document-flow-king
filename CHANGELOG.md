@@ -1,5 +1,15 @@
 # Historial de cambios
 
+## 2.0.0 - 2026-12-15
+
+- Nueva pantalla **Proyección → Proyección de gastos**. Presenta la posición de los próximos 12 meses en dos pasos: primero los gastos presupuestados contra el saldo actual en bancos (con los meses de cobertura) y luego la misma proyección sumando los ingresos esperados, hasta el neto mensual y la posición acumulada.
+- Los ingresos se toman automáticamente del sistema: facturas con saldo en el mes de su vencimiento (lo vencido cae en el mes en curso), pedidos pendientes según fecha más plazo y contratos activos según su periodicidad; el mes en curso reutiliza los contratos por facturar ya depurados para no contar dos veces. No se usa la hoja de ingresos del Excel.
+- Gastos por rubro y mes: carga desde plantilla de Excel (hoja «Gastos», concepto en la primera columna y un mes por columna; omite totales y títulos), descarga de plantilla, alta, edición y eliminación de rubros, y ajuste de montos preguntando si aplica solo al mes o al mes y los siguientes hasta el final del horizonte.
+- Selector de moneda USD/CRC con USD por defecto, recordado por usuario; la conversión usa el último tipo de cambio registrado.
+- Nuevo privilegio por usuario «Ajustar proyección de gastos» (los administradores siempre pueden). La pantalla comparte el permiso de visibilidad de Proyección.
+- API 2.0.0: nuevas operaciones `/api/proyeccion-gastos` con validación, aislamiento por empresa y bitácora. SQL 33 (tablas `flujo.GastoRubro` y `flujo.GastoMensual`, columna `EditarProyeccionGastos`) viaja incrustado y se aplica solo al iniciar la API.
+- Producción: actualizar aplicación web y API; sin scripts SQL manuales ni cambios en el agente.
+
 ## 1.38.106 - 2026-12-14
 
 - Parámetros: la pestaña General pasa al inicio y se abre por defecto. Solo web.

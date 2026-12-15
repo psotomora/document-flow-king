@@ -302,4 +302,6 @@ export interface Usuario {
   editarTransferencias?: boolean;
   /** Permite modificar los catálogos (cuentas bancarias); solo un administrador lo habilita. */
   editarCatalogos?: boolean;
+  /** Permite subir la plantilla y ajustar los gastos proyectados; solo un administrador lo habilita. */
+  editarProyeccionGastos?: boolean;
 }

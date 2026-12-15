@@ -28,9 +28,9 @@ export const OPCIONES_VISIBILIDAD = [
   },
   {
     clave: "verProyeccion",
-    etiqueta: "Proyección de cobros",
+    etiqueta: "Proyección de cobros y gastos",
     ruta: "/proyeccion",
-    detalle: "Ver la proyección de cobros por vencimiento.",
+    detalle: "Ver la proyección de cobros por vencimiento y la proyección de gastos.",
   },
   {
     clave: "verCatalogos",
@@ -50,6 +50,8 @@ export function puedeVer(usuario: Usuario, clave: ClaveVisibilidad): boolean {
 
 /** Devuelve la opción restringida que corresponde a la ruta indicada, si existe. */
 export function opcionDeRuta(ruta: string) {
+  // Proyección de gastos comparte el permiso de Proyección (incluye montos de planilla).
+  if (ruta === "/proyeccion-gastos") return OPCIONES_VISIBILIDAD.find((o) => o.clave === "verProyeccion");
   return OPCIONES_VISIBILIDAD.find(
     (o) => ruta === o.ruta || (o.ruta !== "/" && ruta.startsWith(`${o.ruta}/`)),
   );

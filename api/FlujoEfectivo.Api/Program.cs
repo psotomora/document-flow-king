@@ -491,6 +491,7 @@ api.MapEstado();
 api.MapUsuarios();
 api.MapInquilinos();
 api.MapRegistros();
+api.MapProyeccionGastos();
 api.MapLicencia();
 api.MapSincronizacion();
 api.MapAgente();

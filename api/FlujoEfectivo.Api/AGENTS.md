@@ -3,3 +3,4 @@
 - Receivable 'Saldada / N/C (Cash Flow)' marks live in Datos/MarcasFacturaCashFlow.cs keyed by company+invoice number and set SaldoErp 0 inside /api/estado, so all receivable totals agree without writing to the ERP.
 - Passkey counters (uint SignCount) go to SQL through PasskeyEndpoints.ContadorSql as long, and only FIDO2 verification is wrapped in the generic catch (logged with trace id). Why: SqlClient rejects UInt32 and a blanket catch hid that as 'No se pudo verificar la llave'.
 - Migration scripts that add a column and then reference it in the same batch use sp_executesql for the dependent statements. Why: SQL Server compiles the whole batch first and fails with Msg 207.
+- Expense budgets live per company in flujo.GastoRubro/GastoMensual (Periodo = first day of month) behind ProyeccionGastosEndpoints, outside /api/estado; id-based routes re-check the tenant scope. Why: the /api group filter only inspects DTO company fields.

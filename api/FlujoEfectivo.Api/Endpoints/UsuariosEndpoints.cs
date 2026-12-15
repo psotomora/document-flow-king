@@ -85,10 +85,10 @@ public static class UsuariosEndpoints
                 """
                 INSERT INTO flujo.Usuario
                     (NombreUsuario, NombreCompleto, CorreoElectronico, HashContrasena, PerfilId, Activo,
-                      VerBancos, VerConsolidado, VerErogaciones, VerProyeccion, VerCatalogos, VerTablero, EditarErogaciones, AsignarFacturaContrato, TrasladarContratosHistorico, EditarTransferencias, EditarCatalogos)
+                      VerBancos, VerConsolidado, VerErogaciones, VerProyeccion, VerCatalogos, VerTablero, EditarErogaciones, AsignarFacturaContrato, TrasladarContratosHistorico, EditarTransferencias, EditarCatalogos, EditarProyeccionGastos)
                 OUTPUT INSERTED.UsuarioId
                 VALUES (@NombreUsuario, @Nombre, @Correo, @Hash, @PerfilId, @Activo,
-                        @VerBancos, @VerConsolidado, @VerErogaciones, @VerProyeccion, @VerCatalogos, @VerTablero, @EditarErogaciones, @AsignarFacturaContrato, @TrasladarContratosHistorico, @EditarTransferencias, @EditarCatalogos)
+                        @VerBancos, @VerConsolidado, @VerErogaciones, @VerProyeccion, @VerCatalogos, @VerTablero, @EditarErogaciones, @AsignarFacturaContrato, @TrasladarContratosHistorico, @EditarTransferencias, @EditarCatalogos, @EditarProyeccionGastos)
                 """,
                 new
                 {
@@ -109,6 +109,7 @@ public static class UsuariosEndpoints
                     TrasladarContratosHistorico = datos.TrasladarContratosHistorico ?? false,
                     EditarTransferencias = datos.EditarTransferencias ?? false,
                     EditarCatalogos = datos.EditarCatalogos ?? false,
+                    EditarProyeccionGastos = datos.EditarProyeccionGastos ?? false,
                 });
 
             // El usuario nuevo pertenece a la empresa del administrador que lo crea.
@@ -129,7 +130,8 @@ public static class UsuariosEndpoints
                     + $"Asignar factura a contratos: {(datos.AsignarFacturaContrato ?? false ? "Sí" : "No")}; "
                     + $"Trasladar contratos al histórico: {(datos.TrasladarContratosHistorico ?? false ? "Sí" : "No")}; "
                     + $"Editar transferencias: {(datos.EditarTransferencias ?? false ? "Sí" : "No")}; "
-                    + $"Modificar catálogos: {(datos.EditarCatalogos ?? false ? "Sí" : "No")}");
+                    + $"Modificar catálogos: {(datos.EditarCatalogos ?? false ? "Sí" : "No")}; "
+                    + $"Ajustar proyección de gastos: {(datos.EditarProyeccionGastos ?? false ? "Sí" : "No")}");
 
             return Results.Ok(new { id = id.ToString() });
         });
@@ -194,7 +196,8 @@ public static class UsuariosEndpoints
                     AsignarFacturaContrato = ISNULL(@AsignarFacturaContrato, AsignarFacturaContrato),
                     TrasladarContratosHistorico = ISNULL(@TrasladarContratosHistorico, TrasladarContratosHistorico),
                     EditarTransferencias = ISNULL(@EditarTransferencias, EditarTransferencias),
-                    EditarCatalogos = ISNULL(@EditarCatalogos, EditarCatalogos)
+                    EditarCatalogos = ISNULL(@EditarCatalogos, EditarCatalogos),
+                    EditarProyeccionGastos = ISNULL(@EditarProyeccionGastos, EditarProyeccionGastos)
                 WHERE UsuarioId = @usuarioId
                 """,
                 new
@@ -216,6 +219,7 @@ public static class UsuariosEndpoints
                     datos.TrasladarContratosHistorico,
                     datos.EditarTransferencias,
                     datos.EditarCatalogos,
+                    datos.EditarProyeccionGastos,
                     usuarioId,
                 });
 
@@ -228,7 +232,7 @@ public static class UsuariosEndpoints
                     + $"Catálogos: {Si(actual.VerCatalogos)}; Tablero: {Si(actual.VerTablero)}; Editar erogaciones: {Si(actual.EditarErogaciones)}; "
                     + $"Asignar factura a contratos: {Si(actual.AsignarFacturaContrato)}; "
                     + $"Trasladar contratos al histórico: {Si(actual.TrasladarContratosHistorico)}; "
-                    + $"Editar transferencias: {Si(actual.EditarTransferencias)}; Modificar catálogos: {Si(actual.EditarCatalogos)}",
+                    + $"Editar transferencias: {Si(actual.EditarTransferencias)}; Modificar catálogos: {Si(actual.EditarCatalogos)}; Ajustar proyección de gastos: {Si(actual.EditarProyeccionGastos)}",
                 valorNuevo: $"Perfil: {datos.Perfil ?? actual.Perfil}; Activo: {datos.Activo ?? actual.Activo}; "
                     + $"Saldo por banco: {Si(datos.VerBancos ?? actual.VerBancos)}; "
                     + $"Saldo consolidado: {Si(datos.VerConsolidado ?? actual.VerConsolidado)}; "
@@ -240,7 +244,8 @@ public static class UsuariosEndpoints
                     + $"Asignar factura a contratos: {Si(datos.AsignarFacturaContrato ?? actual.AsignarFacturaContrato)}; "
                     + $"Trasladar contratos al histórico: {Si(datos.TrasladarContratosHistorico ?? actual.TrasladarContratosHistorico)}; "
                     + $"Editar transferencias: {Si(datos.EditarTransferencias ?? actual.EditarTransferencias)}; "
-                    + $"Modificar catálogos: {Si(datos.EditarCatalogos ?? actual.EditarCatalogos)}");
+                    + $"Modificar catálogos: {Si(datos.EditarCatalogos ?? actual.EditarCatalogos)}; "
+                    + $"Ajustar proyección de gastos: {Si(datos.EditarProyeccionGastos ?? actual.EditarProyeccionGastos)}");
 
             return Results.Ok(new { mensaje = "Usuario actualizado." });
         });
@@ -296,7 +301,7 @@ public static class UsuariosEndpoints
             SELECT CAST(u.UsuarioId AS NVARCHAR(20)) AS Id, u.NombreCompleto AS Nombre,
                    u.NombreUsuario, u.CorreoElectronico AS Correo, p.Codigo AS Perfil, u.Activo,
                     u.VerBancos, u.VerConsolidado, u.VerErogaciones, u.VerProyeccion, u.VerCatalogos, u.VerTablero,
-                    u.EditarErogaciones, u.AsignarFacturaContrato, u.TrasladarContratosHistorico, u.EditarTransferencias, u.EditarCatalogos
+                    u.EditarErogaciones, u.AsignarFacturaContrato, u.TrasladarContratosHistorico, u.EditarTransferencias, u.EditarCatalogos, u.EditarProyeccionGastos
             FROM flujo.Usuario u
             INNER JOIN flujo.Perfil p ON p.PerfilId = u.PerfilId
             WHERE 1 = 1

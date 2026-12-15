@@ -28,6 +28,7 @@ import { Route as PagosRouteImport } from './routes/pagos'
 import { Route as ParametrosRouteImport } from './routes/parametros'
 import { Route as PedidosRouteImport } from './routes/pedidos'
 import { Route as ProyeccionRouteImport } from './routes/proyeccion'
+import { Route as ProyeccionGastosRouteImport } from './routes/proyeccion-gastos'
 import { Route as UsuariosUsuarioIdRouteImport } from './routes/usuarios.$usuarioId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -125,6 +126,11 @@ const ProyeccionRoute = ProyeccionRouteImport.update({
   path: '/proyeccion',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProyeccionGastosRoute = ProyeccionGastosRouteImport.update({
+  id: '/proyeccion-gastos',
+  path: '/proyeccion-gastos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const UsuariosUsuarioIdRoute = UsuariosUsuarioIdRouteImport.update({
   id: '/usuarios/$usuarioId',
   path: '/usuarios/$usuarioId',
@@ -151,6 +157,7 @@ export interface FileRoutesByFullPath {
   '/parametros': typeof ParametrosRoute
   '/pedidos': typeof PedidosRoute
   '/proyeccion': typeof ProyeccionRoute
+  '/proyeccion-gastos': typeof ProyeccionGastosRoute
   '/usuarios/$usuarioId': typeof UsuariosUsuarioIdRoute
 }
 export interface FileRoutesByTo {
@@ -173,6 +180,7 @@ export interface FileRoutesByTo {
   '/parametros': typeof ParametrosRoute
   '/pedidos': typeof PedidosRoute
   '/proyeccion': typeof ProyeccionRoute
+  '/proyeccion-gastos': typeof ProyeccionGastosRoute
   '/usuarios/$usuarioId': typeof UsuariosUsuarioIdRoute
 }
 export interface FileRoutesById {
@@ -196,6 +204,7 @@ export interface FileRoutesById {
   '/parametros': typeof ParametrosRoute
   '/pedidos': typeof PedidosRoute
   '/proyeccion': typeof ProyeccionRoute
+  '/proyeccion-gastos': typeof ProyeccionGastosRoute
   '/usuarios/$usuarioId': typeof UsuariosUsuarioIdRoute
 }
 export interface FileRouteTypes {
@@ -220,6 +229,7 @@ export interface FileRouteTypes {
     | '/parametros'
     | '/pedidos'
     | '/proyeccion'
+    | '/proyeccion-gastos'
     | '/usuarios/$usuarioId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -242,6 +252,7 @@ export interface FileRouteTypes {
     | '/parametros'
     | '/pedidos'
     | '/proyeccion'
+    | '/proyeccion-gastos'
     | '/usuarios/$usuarioId'
   id:
     | '__root__'
@@ -264,6 +275,7 @@ export interface FileRouteTypes {
     | '/parametros'
     | '/pedidos'
     | '/proyeccion'
+    | '/proyeccion-gastos'
     | '/usuarios/$usuarioId'
   fileRoutesById: FileRoutesById
 }
@@ -287,6 +299,7 @@ export interface RootRouteChildren {
   ParametrosRoute: typeof ParametrosRoute
   PedidosRoute: typeof PedidosRoute
   ProyeccionRoute: typeof ProyeccionRoute
+  ProyeccionGastosRoute: typeof ProyeccionGastosRoute
   UsuariosUsuarioIdRoute: typeof UsuariosUsuarioIdRoute
 }
 
@@ -425,6 +438,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProyeccionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/proyeccion-gastos': {
+      id: '/proyeccion-gastos'
+      path: '/proyeccion-gastos'
+      fullPath: '/proyeccion-gastos'
+      preLoaderRoute: typeof ProyeccionGastosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/usuarios/$usuarioId': {
       id: '/usuarios/$usuarioId'
       path: '/usuarios/$usuarioId'
@@ -455,6 +475,7 @@ const rootRouteChildren: RootRouteChildren = {
   ParametrosRoute: ParametrosRoute,
   PedidosRoute: PedidosRoute,
   ProyeccionRoute: ProyeccionRoute,
+  ProyeccionGastosRoute: ProyeccionGastosRoute,
   UsuariosUsuarioIdRoute: UsuariosUsuarioIdRoute,
 }
 export const routeTree = rootRouteImport
