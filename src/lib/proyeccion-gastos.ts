@@ -35,6 +35,73 @@ export function mesesDesde(inicio: string, cantidad: number): string[] {
   return meses;
 }
 
+/** Periodo que queda al sumar (o restar) meses al indicado. */
+export function desplazarPeriodo(periodo: string, cantidad: number): string {
+  const [a, m] = periodo.split("-").map(Number);
+  const fecha = new Date(Date.UTC(a ?? 1970, (m ?? 1) - 1 + cantidad, 1));
+  return `${fecha.getUTCFullYear()}-${String(fecha.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+/** Meses que la ventana puede retroceder o avanzar respecto al mes en curso. */
+export const MAX_MESES_ATRAS = 36;
+export const MAX_MESES_ADELANTE = 48;
+
+/**
+ * Primer mes de la ventana visible. Sin un inicio elegido es el mes en curso, de modo que
+ * la proyección rueda sola al cambiar de mes; un inicio elegido se acota al rango permitido.
+ */
+export function inicioDeVentana(mesActual: string, elegido: string | undefined): string {
+  if (!elegido || !esPeriodo(elegido)) return mesActual;
+  const minimo = desplazarPeriodo(mesActual, -MAX_MESES_ATRAS);
+  const maximo = desplazarPeriodo(mesActual, MAX_MESES_ADELANTE);
+  return elegido < minimo ? minimo : elegido > maximo ? maximo : elegido;
+}
+
+/**
+ * Meses que la proyección debe calcular para mostrar la ventana: siempre parte del mes en
+ * curso (el saldo en bancos es el de hoy) y llega al final de la ventana o del horizonte.
+ */
+export function mesesDeCalculo(mesActual: string, ventana: readonly string[]): string[] {
+  const fin = ventana[ventana.length - 1] ?? mesActual;
+  const meses = mesesDesde(mesActual, MESES_HORIZONTE);
+  let ultimo = meses[meses.length - 1] ?? mesActual;
+  // Tope defensivo: la ventana ya viene acotada por inicioDeVentana.
+  for (let i = 0; i < 240 && ultimo < fin; i++) {
+    ultimo = desplazarPeriodo(ultimo, 1);
+    meses.push(ultimo);
+  }
+  return meses;
+}
+
+/**
+ * Meses nuevos al rodar: un mes posterior al último presupuestado de un rubro repite ese
+ * último monto, como estimado, hasta que se ajuste o se suba otra plantilla. Los meses
+ * anteriores o intermedios sin monto quedan en cero.
+ */
+export function completarMesesNuevos(
+  rubros: readonly RubroGasto[],
+  meses: readonly string[],
+): { rubros: RubroGasto[]; estimados: Set<string> } {
+  const estimados = new Set<string>();
+  const completos = rubros.map((r) => {
+    const ultimo = Object.keys(r.montos).filter(esPeriodo).sort().pop();
+    const monto = ultimo ? (r.montos[ultimo] ?? 0) : 0;
+    if (!ultimo || !(monto > 0)) return r;
+    const montos = { ...r.montos };
+    for (const mes of meses) {
+      if (mes <= ultimo) continue;
+      montos[mes] = monto;
+      estimados.add(claveEstimado(r.id, mes));
+    }
+    return { ...r, montos };
+  });
+  return { rubros: completos, estimados };
+}
+
+export function claveEstimado(rubroId: string, periodo: string): string {
+  return `${rubroId}|${periodo}`;
+}
+
 export function etiquetaMes(periodo: string): string {
   const [a, m] = periodo.split("-");
   return `${NOMBRES_MES[Number(m) - 1] ?? m} ${a ?? ""}`.trim();

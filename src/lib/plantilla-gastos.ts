@@ -104,6 +104,12 @@ export function leerPlantillaGastos(filas: readonly (readonly unknown[])[]): Pla
       sinMontos++;
       continue;
     }
+    // Una celda vacía en un rubro con montos es un mes sin gasto: se guarda en cero para que
+    // el mes no se confunda con uno aún no presupuestado (que repetiría el último monto).
+    for (const c of columnas) {
+      const celda = fila[c.indice];
+      if (celda === null || celda === undefined || celda === "") montos[c.periodo] = 0;
+    }
     const clave = nombre.toUpperCase();
     if (porNombre.has(clave)) avisos.push(`El rubro «${nombre}» está repetido; se usa la última fila.`);
     porNombre.set(clave, { nombre, montos });

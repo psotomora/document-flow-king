@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## 2.1.0 - 2026-12-15
+
+- Proyección de gastos pasa a ser un flujo móvil. La ventana de 12 meses arranca en el mes en curso y rueda sola al cambiar de mes; los controles **Mes anterior**, **Mes siguiente** y **Hoy** permiten moverla (hasta 36 meses atrás y 48 adelante).
+- Al adelantar la ventana, el saldo inicial del primer mes es la posición proyectada desde hoy, porque el cálculo siempre parte del saldo actual en bancos. Los meses ya transcurridos muestran solo el presupuesto, sin proyección.
+- Meses nuevos: un mes posterior al último presupuestado de un rubro repite ese último monto, en cursiva y señalado como estimado, hasta que se ajuste o se suba otra plantilla. No se guarda en la base de datos.
+- Plantilla de Excel: las celdas vacías de un rubro con montos se guardan en cero, para que un gasto puntual (por ejemplo aguinaldos) no se repita como estimado. La plantilla descargada trae lo que muestra la pantalla.
+- Producción: solo aplicación web; sin cambios en API, SQL ni agente.
+
 ## 2.0.0 - 2026-12-15
 
 - Nueva pantalla **Proyección → Proyección de gastos**. Presenta la posición de los próximos 12 meses en dos pasos: primero los gastos presupuestados contra el saldo actual en bancos (con los meses de cobertura) y luego la misma proyección sumando los ingresos esperados, hasta el neto mensual y la posición acumulada.

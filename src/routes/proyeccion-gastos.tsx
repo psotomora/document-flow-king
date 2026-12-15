@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Download, Pencil, Plus, Trash2, TriangleAlert, Upload } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Pencil, Plus, Trash2, TriangleAlert, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { EncabezadoPagina } from "@/components/comunes/EncabezadoPagina";
 import { TarjetaIndicador } from "@/components/comunes/TarjetaIndicador";
@@ -28,11 +28,18 @@ import { calcularSaldosPorBanco, totalizarSaldos } from "@/lib/calculos";
 import { formatearMoneda, formatearNumero } from "@/lib/formato";
 import { useFiltroGuardado } from "@/lib/preferencias";
 import {
+  MAX_MESES_ADELANTE,
+  MAX_MESES_ATRAS,
   MESES_HORIZONTE,
+  claveEstimado,
+  completarMesesNuevos,
   convertirMoneda,
+  desplazarPeriodo,
   etiquetaMes,
   gastosPorMes,
   ingresosProyectados,
+  inicioDeVentana,
+  mesesDeCalculo,
   mesesDesde,
   proyectarFlujo,
   type RubroGasto,
@@ -40,6 +47,9 @@ import {
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/proyeccion-gastos")({
+  // Sin «desde» la ventana arranca en el mes en curso y rueda sola al cambiar de mes.
+  validateSearch: (search: Record<string, unknown>): { desde?: string } =>
+    typeof search["desde"] === "string" ? { desde: search["desde"] } : {},
   head: () => ({
     meta: [
       { title: "Proyección de gastos | Aplix Cash Flow Insights" },
@@ -78,7 +88,8 @@ function FilaPosicion({
   variante = "normal",
 }: {
   etiqueta: string;
-  valores: number[];
+  /** null: mes ya transcurrido, sin proyección. */
+  valores: (number | null)[];
   /** Los saldos acumulados no se suman: se deja la celda vacía. */
   total?: number;
   variante?: "normal" | "detalle" | "saldo";
@@ -94,7 +105,7 @@ function FilaPosicion({
       </th>
       {valores.map((v, i) => (
         <td key={i} className={celda}>
-          <Monto valor={v} resaltar={variante === "saldo"} />
+          {v === null ? <span className="text-muted-foreground">—</span> : <Monto valor={v} resaltar={variante === "saldo"} />}
         </td>
       ))}
       <td className={cn(celda, "border-l border-border")}>
@@ -124,6 +135,8 @@ function PaginaProyeccionGastos() {
     puedeEditar,
   } = useApp();
   const gastos = useProyeccionGastos();
+  const navigate = Route.useNavigate();
+  const { desde } = Route.useSearch();
   const [monedaGuardada, setMoneda] = useFiltroGuardado<string>("proyeccionGastos", "moneda", "USD");
   const moneda: Moneda = monedaGuardada === "CRC" ? "CRC" : "USD";
   const puedeAjustar = esAdministrador || (puedeEditar && usuario.editarProyeccionGastos === true);
@@ -133,11 +146,26 @@ function PaginaProyeccionGastos() {
   const [plantillaAbierta, setPlantillaAbierta] = useState(false);
   const [porEliminar, setPorEliminar] = useState<RubroGasto | null>(null);
 
-  const meses = useMemo(() => mesesDesde(hoy.slice(0, 7), MESES_HORIZONTE), [hoy]);
-  const rubros = useMemo(
-    () => filtrarPorCompania(gastos.rubros, companiaActiva),
-    [gastos.rubros, companiaActiva],
+  const mesActual = hoy.slice(0, 7);
+  const inicio = inicioDeVentana(mesActual, desde);
+  const meses = useMemo(() => mesesDesde(inicio, MESES_HORIZONTE), [inicio]);
+  // La posición siempre parte del mes en curso, con el saldo en bancos de hoy.
+  const mesesCalculo = useMemo(() => mesesDeCalculo(mesActual, meses), [mesActual, meses]);
+  const { rubros, estimados } = useMemo(
+    () =>
+      completarMesesNuevos(filtrarPorCompania(gastos.rubros, companiaActiva), [
+        ...new Set([...meses, ...mesesCalculo]),
+      ]),
+    [gastos.rubros, companiaActiva, meses, mesesCalculo],
   );
+  const moverVentana = (destino: string | null) =>
+    void navigate({
+      to: ".",
+      search: destino === null || destino === mesActual ? {} : { desde: destino },
+      replace: true,
+    });
+  const puedeRetroceder = inicio > desplazarPeriodo(mesActual, -MAX_MESES_ATRAS);
+  const puedeAvanzar = inicio < desplazarPeriodo(mesActual, MAX_MESES_ADELANTE);
   const variasCompanias = companiaActiva === "todas" && companias.length > 1;
   const companiaInicial = companiaActiva === "todas" ? (companias[0]?.id ?? "") : companiaActiva;
   const codigoCompania = (id: string) => companias.find((c) => c.id === id)?.codigo ?? "";
@@ -149,6 +177,7 @@ function PaginaProyeccionGastos() {
     const saldoBancos =
       convertirMoneda(saldo("USD"), "USD", moneda, tipoCambio) + convertirMoneda(saldo("CRC"), "CRC", moneda, tipoCambio);
     const gastosMes = gastosPorMes(rubros, meses, moneda, tipoCambio);
+    const gastosCalculo = gastosPorMes(rubros, mesesCalculo, moneda, tipoCambio);
     const ingresos = ingresosProyectados({
       facturas: filtrarPorCompania(facturasCalculadas, companiaActiva),
       pedidos: filtrarPorCompania(pedidos, companiaActiva),
@@ -156,24 +185,51 @@ function PaginaProyeccionGastos() {
       contratosMesPendientes: filtrarPorCompania(contratosDelMes, companiaActiva).filter(
         (c) => !c.yaDocumentado && !contratosMesPagados.has(`${c.contratoId}|${c.fecha}`),
       ),
-      meses,
+      meses: mesesCalculo,
       moneda,
       tipoCambio,
     });
-    return { saldoBancos, gastosMes, ingresos, flujo: proyectarFlujo(saldoBancos, meses, gastosMes, ingresos.total) };
+    return {
+      saldoBancos,
+      gastosMes,
+      ingresos,
+      flujo: proyectarFlujo(saldoBancos, mesesCalculo, gastosCalculo, ingresos.total),
+    };
   }, [
     bancos, pagos, erogaciones, transferencias, facturasCalculadas, pedidos, contratos, contratosDelMes,
-    contratosMesPagados, companiaActiva, rubros, meses, moneda, tipoCambio,
+    contratosMesPagados, companiaActiva, rubros, meses, mesesCalculo, moneda, tipoCambio,
   ]);
 
   const { saldoBancos, gastosMes, ingresos, flujo } = proyeccion;
-  const suma = (valores: number[]) => valores.reduce((s, v) => s + v, 0);
+  const suma = (valores: (number | null)[]) => valores.reduce<number>((s, v) => s + (v ?? 0), 0);
+  // Cada mes visible toma su valor del cálculo; los meses ya transcurridos no se proyectan.
+  const indices = meses.map((m) => mesesCalculo.indexOf(m));
+  const enVentana = <T,>(valores: readonly T[], leer: (v: T) => number) =>
+    indices.map((i) => {
+      const v = i === -1 ? undefined : valores[i];
+      return v === undefined ? null : leer(v);
+    });
+  const numero = (v: number) => v;
+  const ingresosVentana = {
+    facturas: enVentana(ingresos.facturas, numero),
+    pedidos: enVentana(ingresos.pedidos, numero),
+    contratos: enVentana(ingresos.contratos, numero),
+    total: enVentana(ingresos.total, numero),
+  };
   const totalGastos = suma(gastosMes);
-  const totalIngresos = suma(ingresos.total);
-  const posicionFinal = flujo.filas[flujo.filas.length - 1]?.posicion ?? saldoBancos;
+  const totalIngresos = suma(ingresosVentana.total);
+  const gastosProyectados = enVentana(flujo.filas, (f) => -f.gastos);
+  const totalGastosProyectados = suma(gastosProyectados);
+  const hayMesesPasados = indices.includes(-1);
+  const ventanaAdelantada = inicio > mesActual;
+  const ultimoVisible = meses[meses.length - 1] ?? mesActual;
+  const filaFinal =
+    flujo.filas.find((f) => f.periodo === ultimoVisible) ?? flujo.filas[flujo.filas.length - 1];
+  const posicionFinal = filaFinal?.posicion ?? saldoBancos;
   const sinTipoCambio = !(tipoCambio > 0);
   // Saldo con que inicia cada mes en la capa «solo bancos».
-  const inicioSoloBancos = flujo.filas.map((f) => f.saldoSoloBancos + f.gastos);
+  const inicioSoloBancos = enVentana(flujo.filas, (f) => f.saldoSoloBancos + f.gastos);
+  const hayEstimados = rubros.some((r) => meses.some((m) => estimados.has(claveEstimado(r.id, m))));
 
   const descargarPlantilla = async () => {
     try {
@@ -210,6 +266,42 @@ function PaginaProyeccionGastos() {
         }
       />
 
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Periodo de la proyección">
+        <Button
+          variant="outline"
+          size="icon"
+          className="size-8"
+          aria-label="Mes anterior"
+          disabled={!puedeRetroceder}
+          onClick={() => moverVentana(desplazarPeriodo(inicio, -1))}
+        >
+          <ChevronLeft className="size-4" />
+        </Button>
+        <p className="min-w-40 text-center text-sm font-medium" data-testid="periodo-ventana" aria-live="polite">
+          {etiquetaMes(inicio)} – {etiquetaMes(ultimoVisible)}
+        </p>
+        <Button
+          variant="outline"
+          size="icon"
+          className="size-8"
+          aria-label="Mes siguiente"
+          disabled={!puedeAvanzar}
+          onClick={() => moverVentana(desplazarPeriodo(inicio, 1))}
+        >
+          <ChevronRight className="size-4" />
+        </Button>
+        <Button variant="outline" size="sm" disabled={inicio === mesActual} onClick={() => moverVentana(null)}>
+          Hoy
+        </Button>
+        {inicio !== mesActual ? (
+          <p className="text-xs text-muted-foreground">
+            {ventanaAdelantada
+              ? `El saldo inicial de ${etiquetaMes(inicio)} es la posición proyectada desde ${etiquetaMes(mesActual)}.`
+              : `Los meses anteriores a ${etiquetaMes(mesActual)} muestran solo el presupuesto; la posición se proyecta desde el mes en curso.`}
+          </p>
+        ) : null}
+      </div>
+
       {sinTipoCambio ? (
         <div className="flex items-start gap-2 rounded-md border border-border bg-advertencia-suave p-3 text-sm" role="alert">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" />
@@ -230,7 +322,7 @@ function PaginaProyeccionGastos() {
           tono="primario"
         />
         <TarjetaIndicador
-          titulo="Gastos a 12 meses"
+          titulo={inicio === mesActual ? "Gastos a 12 meses" : `Gastos ${etiquetaMes(inicio)} – ${etiquetaMes(ultimoVisible)}`}
           valor={formatearMoneda(totalGastos, moneda)}
           detalle={`${rubros.length} rubros presupuestados`}
         />
@@ -238,7 +330,7 @@ function PaginaProyeccionGastos() {
           titulo="Cobertura solo con bancos"
           valor={
             flujo.mesesCobertura === null
-              ? "Más de 12 meses"
+              ? `Más de ${mesesCalculo.length} meses`
               : flujo.mesesCobertura === 1
                 ? "1 mes"
                 : `${flujo.mesesCobertura} meses`
@@ -246,12 +338,12 @@ function PaginaProyeccionGastos() {
           detalle={
             flujo.mesesCobertura === null
               ? "El saldo actual cubre todo el horizonte"
-              : `Sin ingresos, el saldo se agota en ${etiquetaMes(meses[flujo.mesesCobertura] ?? "")}`
+              : `Sin ingresos, el saldo se agota en ${etiquetaMes(mesesCalculo[flujo.mesesCobertura] ?? "")}`
           }
           tono={flujo.mesesCobertura === null ? "exito" : flujo.mesesCobertura < 3 ? "peligro" : "advertencia"}
         />
         <TarjetaIndicador
-          titulo={`Posición a ${etiquetaMes(meses[meses.length - 1] ?? "")}`}
+          titulo={`Posición a ${etiquetaMes(filaFinal?.periodo ?? ultimoVisible)}`}
           valor={formatearMoneda(posicionFinal, moneda)}
           detalle={
             flujo.primerMesNegativo
@@ -267,7 +359,10 @@ function PaginaProyeccionGastos() {
           <h2 id="titulo-posicion" className="text-base font-semibold">
             Posición proyectada
           </h2>
-          <p className="text-xs text-muted-foreground">Montos en {moneda}. El mes en curso incluye lo vencido.</p>
+          <p className="text-xs text-muted-foreground">
+            Montos en {moneda}. El mes en curso incluye lo vencido.
+            {hayMesesPasados ? " Los meses ya transcurridos no se proyectan." : ""}
+          </p>
         </div>
         <div className="overflow-x-auto rounded-lg border border-border bg-card">
           <table className="w-full border-collapse" data-testid="grid-posicion">
@@ -289,20 +384,20 @@ function PaginaProyeccionGastos() {
                 </th>
               </tr>
               <FilaPosicion etiqueta="Saldo inicial en bancos" valores={inicioSoloBancos} />
-              <FilaPosicion etiqueta="Gastos proyectados" valores={gastosMes.map((g) => -g)} total={-totalGastos} />
-              <FilaPosicion etiqueta="Saldo sin ingresos" valores={flujo.filas.map((f) => f.saldoSoloBancos)} variante="saldo" />
+              <FilaPosicion etiqueta="Gastos proyectados" valores={gastosProyectados} total={totalGastosProyectados} />
+              <FilaPosicion etiqueta="Saldo sin ingresos" valores={enVentana(flujo.filas, (f) => f.saldoSoloBancos)} variante="saldo" />
               <tr className="border-b border-border">
                 <th colSpan={meses.length + 2} scope="colgroup" className="bg-card px-3 pt-4 pb-1 text-left text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
                   2. Con los ingresos proyectados
                 </th>
               </tr>
-              <FilaPosicion etiqueta="Facturas por cobrar" valores={ingresos.facturas} total={suma(ingresos.facturas)} variante="detalle" />
-              <FilaPosicion etiqueta="Pedidos pendientes" valores={ingresos.pedidos} total={suma(ingresos.pedidos)} variante="detalle" />
-              <FilaPosicion etiqueta="Contratos por facturar" valores={ingresos.contratos} total={suma(ingresos.contratos)} variante="detalle" />
-              <FilaPosicion etiqueta="Ingresos proyectados" valores={ingresos.total} total={totalIngresos} />
-              <FilaPosicion etiqueta="Gastos proyectados" valores={gastosMes.map((g) => -g)} total={-totalGastos} />
-              <FilaPosicion etiqueta="Neto del mes" valores={flujo.filas.map((f) => f.neto)} total={totalIngresos - totalGastos} />
-              <FilaPosicion etiqueta="Posición acumulada" valores={flujo.filas.map((f) => f.posicion)} variante="saldo" />
+              <FilaPosicion etiqueta="Facturas por cobrar" valores={ingresosVentana.facturas} total={suma(ingresosVentana.facturas)} variante="detalle" />
+              <FilaPosicion etiqueta="Pedidos pendientes" valores={ingresosVentana.pedidos} total={suma(ingresosVentana.pedidos)} variante="detalle" />
+              <FilaPosicion etiqueta="Contratos por facturar" valores={ingresosVentana.contratos} total={suma(ingresosVentana.contratos)} variante="detalle" />
+              <FilaPosicion etiqueta="Ingresos proyectados" valores={ingresosVentana.total} total={totalIngresos} />
+              <FilaPosicion etiqueta="Gastos proyectados" valores={gastosProyectados} total={totalGastosProyectados} />
+              <FilaPosicion etiqueta="Neto del mes" valores={enVentana(flujo.filas, (f) => f.neto)} total={totalIngresos + totalGastosProyectados} />
+              <FilaPosicion etiqueta="Posición acumulada" valores={enVentana(flujo.filas, (f) => f.posicion)} variante="saldo" />
             </tbody>
           </table>
         </div>
@@ -392,22 +487,34 @@ function PaginaProyeccionGastos() {
                         ) : null}
                       </div>
                     </th>
-                    {meses.map((m, i) => (
-                      <td key={m} className={cn(celda, puedeAjustar && "p-0")}>
-                        {puedeAjustar ? (
-                          <button
-                            type="button"
-                            className="w-full cursor-pointer px-2.5 py-1.5 text-right hover:bg-accent focus-visible:bg-accent focus-visible:outline-hidden"
-                            aria-label={`${r.nombre}, ${etiquetaMes(m)}: ${formatearNumero(valores[i] ?? 0)}`}
-                            onClick={() => setCeldaEditada({ rubro: r, periodo: m })}
-                          >
-                            {formatearNumero(valores[i] ?? 0)}
-                          </button>
-                        ) : (
-                          formatearNumero(valores[i] ?? 0)
-                        )}
-                      </td>
-                    ))}
+                    {meses.map((m, i) => {
+                      const estimado = estimados.has(claveEstimado(r.id, m));
+                      const texto = formatearNumero(valores[i] ?? 0);
+                      return (
+                        <td
+                          key={m}
+                          className={cn(celda, puedeAjustar && "p-0", estimado && "text-muted-foreground italic")}
+                          title={estimado ? "Estimado: repite el último monto presupuestado" : undefined}
+                          data-estimado={estimado ? "si" : undefined}
+                        >
+                          {puedeAjustar ? (
+                            <button
+                              type="button"
+                              className={cn(
+                                "w-full cursor-pointer px-2.5 py-1.5 text-right hover:bg-accent focus-visible:bg-accent focus-visible:outline-hidden",
+                                estimado && "italic",
+                              )}
+                              aria-label={`${r.nombre}, ${etiquetaMes(m)}: ${texto}${estimado ? " (estimado)" : ""}`}
+                              onClick={() => setCeldaEditada({ rubro: r, periodo: m })}
+                            >
+                              {texto}
+                            </button>
+                          ) : (
+                            texto
+                          )}
+                        </td>
+                      );
+                    })}
                     <td className={cn(celda, "border-l border-border font-semibold")}>{formatearNumero(suma(valores))}</td>
                   </tr>
                 );
@@ -441,6 +548,12 @@ function PaginaProyeccionGastos() {
             ) : null}
           </table>
         </div>
+        {hayEstimados ? (
+          <p className="text-xs text-muted-foreground" data-testid="nota-estimados">
+            Los montos en cursiva son estimados: el mes aún no tiene presupuesto y repite el último monto del rubro
+            hasta que se ajuste o se suba una plantilla que lo incluya.
+          </p>
+        ) : null}
       </section>
 
       <DialogoMontoGasto
