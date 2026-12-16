@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## 2.2.0 - 2026-12-16
+
+- Tablero: tarjeta «Movimiento del periodo» debajo de los indicadores, en dos columnas. Izquierda: ingresos, erogaciones y flujo neto por día, semana o mes según la amplitud del rango. Derecha: facturado contra cobrado o los cinco clientes con más cobros y su concentración.
+- Los gráficos siguen el selector de fechas (Hoy, Última semana, Último mes, Al día de hoy o rango), la moneda del tablero y la compañía activa; periodo y vista se recuerdan por usuario.
+- Producción: solo aplicación web; sin cambios en API, SQL ni agente.
+
 ## 2.1.7 - 2026-12-16
 
 - Proyección de gastos recuerda por usuario el mes seleccionado al navegar y volver a ingresar; una URL con período explícito conserva prioridad. Hoy vuelve al mes en curso y mantiene la ventana móvil.

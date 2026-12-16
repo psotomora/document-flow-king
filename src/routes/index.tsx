@@ -20,6 +20,7 @@ import {
   YAxis,
 } from "recharts";
 import { EncabezadoPagina } from "@/components/comunes/EncabezadoPagina";
+import { GraficosTablero } from "@/components/tablero/GraficosTablero";
 import { EstadoBadge } from "@/components/comunes/EstadoBadge";
 import { TarjetaIndicador } from "@/components/comunes/TarjetaIndicador";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -132,6 +133,17 @@ function Tablero() {
   const porCobrarTotalUSD =
     proyeccion.porCobrarUSD +
     (tipoCambio > 0 ? proyeccion.porCobrarCRC / tipoCambio : 0);
+  // Los pagos no llevan compañía: se acotan por la cuenta bancaria que los recibió.
+  const pagosGraficos = useMemo(() => {
+    if (companiaActiva === "todas") return pagos;
+    const cuentas = new Set(filtrarPorCompania(bancos, companiaActiva).map((b) => b.id));
+    return pagos.filter((p) => cuentas.has(p.bancoId));
+  }, [pagos, bancos, companiaActiva]);
+  const erogacionesGraficos = useMemo(
+    () => filtrarPorCompania(erogaciones, companiaActiva),
+    [erogaciones, companiaActiva],
+  );
+
   const facturasPendientes = facturas.filter(
     (f) => f.saldoPendiente > 0.009,
   );
@@ -235,6 +247,14 @@ function Tablero() {
           tono={totalErogacionesPeriodo > 0 ? "advertencia" : "neutro"}
         />
       </div>
+
+      <GraficosTablero
+        pagos={pagosGraficos}
+        erogaciones={erogacionesGraficos}
+        facturas={facturas}
+        moneda={moneda}
+        hoy={hoy}
+      />
 
       <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
         <div className="rounded-lg border border-border bg-card p-4">
