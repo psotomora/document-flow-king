@@ -47,10 +47,12 @@ export const MAX_MESES_ATRAS = 36;
 export const MAX_MESES_ADELANTE = 48;
 
 /**
- * Primer mes de la ventana visible. Sin un inicio elegido es el mes en curso, de modo que
+ * Primer mes de la ventana visible. La URL tiene prioridad sobre la preferencia por usuario.
+ * Sin un inicio elegido ni recordado es el mes en curso, de modo que
  * la proyección rueda sola al cambiar de mes; un inicio elegido se acota al rango permitido.
  */
-export function inicioDeVentana(mesActual: string, elegido: string | undefined): string {
+export function inicioDeVentana(mesActual: string, desde: string | undefined, recordado = ""): string {
+  const elegido = desde ?? recordado;
   if (!elegido || !esPeriodo(elegido)) return mesActual;
   const minimo = desplazarPeriodo(mesActual, -MAX_MESES_ATRAS);
   const maximo = desplazarPeriodo(mesActual, MAX_MESES_ADELANTE);

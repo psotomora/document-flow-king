@@ -49,7 +49,7 @@ import {
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/proyeccion-gastos")({
-  // Sin «desde» la ventana arranca en el mes en curso y rueda sola al cambiar de mes.
+  // «desde» tiene prioridad sobre el mes recordado por usuario; Hoy conserva la ventana móvil.
   validateSearch: (search: Record<string, unknown>): { desde?: string } =>
     typeof search["desde"] === "string" ? { desde: search["desde"] } : {},
   head: () => ({
@@ -139,6 +139,7 @@ function PaginaProyeccionGastos() {
   const gastos = useProyeccionGastos();
   const navigate = Route.useNavigate();
   const { desde } = Route.useSearch();
+  const [mesGuardado, setMesGuardado] = useFiltroGuardado<string>("proyeccionGastos", "mesInicio", "");
   const [monedaGuardada, setMoneda] = useFiltroGuardado<string>("proyeccionGastos", "moneda", "USD");
   const moneda: Moneda = monedaGuardada === "CRC" ? "CRC" : "USD";
   const [orden, setOrden] = useFiltroGuardado<OrdenRubros>("proyeccionGastos", "ordenRubros", { modo: "manual", ids: [] });
@@ -155,7 +156,7 @@ function PaginaProyeccionGastos() {
   const [porEliminar, setPorEliminar] = useState<RubroGasto | null>(null);
 
   const mesActual = hoy.slice(0, 7);
-  const inicio = inicioDeVentana(mesActual, desde);
+  const inicio = inicioDeVentana(mesActual, desde, mesGuardado);
   const meses = useMemo(() => mesesDesde(inicio, MESES_HORIZONTE), [inicio]);
   // La posición siempre parte del mes en curso, con el saldo en bancos de hoy.
   const mesesCalculo = useMemo(() => mesesDeCalculo(mesActual, meses), [mesActual, meses]);
@@ -172,12 +173,14 @@ function PaginaProyeccionGastos() {
     setArrastrado(null);
     setDestinoArrastre(null);
   };
-  const moverVentana = (destino: string | null) =>
+  const moverVentana = (destino: string | null) => {
+    setMesGuardado(destino ?? "");
     void navigate({
       to: ".",
-      search: destino === null || destino === mesActual ? {} : { desde: destino },
+      search: destino === null ? {} : { desde: destino },
       replace: true,
     });
+  };
   const puedeRetroceder = inicio > desplazarPeriodo(mesActual, -MAX_MESES_ATRAS);
   const puedeAvanzar = inicio < desplazarPeriodo(mesActual, MAX_MESES_ADELANTE);
   const variasCompanias = companiaActiva === "todas" && companias.length > 1;

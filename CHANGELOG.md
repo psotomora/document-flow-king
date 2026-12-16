@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## 2.1.7 - 2026-12-16
+
+- Proyección de gastos recuerda por usuario el mes seleccionado al navegar y volver a ingresar; una URL con período explícito conserva prioridad. Hoy vuelve al mes en curso y mantiene la ventana móvil.
+- Producción: solo aplicación web; sin cambios en API, SQL ni agente.
+
 ## 2.1.6 - 2026-12-16
 
 - API 2.0.2: excepción de sesión única para usuarios activos con SuperAdministrador en SQL; permite tokens concurrentes con contraseña o Passkey sin desplazar el primer ingreso. El permiso se verifica en cada petición, no desde el token.

@@ -131,6 +131,22 @@ test("la ventana rueda con el mes en curso y se puede mover dentro de un rango a
   assert.equal(inicioDeVentana("2026-12", "2099-01"), "2030-12");
 });
 
+test("la ventana restaura el mes recordado y la URL conserva prioridad", () => {
+  assert.equal(inicioDeVentana("2026-12", undefined, "2027-03"), "2027-03");
+  assert.equal(inicioDeVentana("2027-01", undefined, "2026-12"), "2026-12");
+  assert.equal(inicioDeVentana("2026-12", "2027-05", "2027-03"), "2027-05");
+});
+
+test("Hoy limpia el mes recordado y conserva la ventana móvil", () => {
+  assert.equal(inicioDeVentana("2026-12", undefined, ""), "2026-12");
+  assert.equal(inicioDeVentana("2027-01", undefined, ""), "2027-01");
+});
+
+test("un mes recordado inválido o fuera del rango sigue la validación de la ventana", () => {
+  assert.equal(inicioDeVentana("2026-12", undefined, "2027-13"), "2026-12");
+  assert.equal(inicioDeVentana("2026-12", undefined, "2001-01"), "2023-12");
+});
+
 test("la proyección siempre se calcula desde el mes en curso hasta el final de la ventana", () => {
   // Ventana adelantada: se calculan también los meses intermedios para arrastrar el saldo.
   const adelante = mesesDeCalculo("2026-12", mesesDesde("2027-03", 12));
