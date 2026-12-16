@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## 2.1.5 - 2026-12-16
+
+- Gastos por rubro: nombres alineados a la izquierda junto al control de puntos; se conservan los botones de edición y eliminación, sin cambiar el orden ni los montos.
+- Producción: solo aplicación web; sin cambios en API, SQL ni agente.
+
 ## 2.1.4 - 2026-12-16
 
 - API 2.0.1: la validación de empresa propaga la transacción activa a todas sus consultas al ajustar montos, editar o eliminar rubros. Conserva el aislamiento entre empresas y evita el error ExecuteScalar por transacción no asignada.

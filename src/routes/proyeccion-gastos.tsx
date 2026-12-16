@@ -495,7 +495,7 @@ function PaginaProyeccionGastos() {
                     onDrop={(e) => { e.preventDefault(); if (arrastrado) cambiarPosicion(arrastrado, r.id); }}
                   >
                     <th scope="row" className={cn(fija, "bg-card font-normal")}>
-                      <div className="flex min-w-48 items-center justify-between gap-2">
+                      <div className="flex min-w-48 items-center gap-2">
                         <DropdownMenu open={menuRubro === r.id} onOpenChange={(abierto) => setMenuRubro(abierto ? r.id : null)}>
                           <DropdownMenuTrigger asChild>
                             <span className="inline-flex shrink-0">
@@ -519,7 +519,7 @@ function PaginaProyeccionGastos() {
                             <DropdownMenuItem disabled={indiceRubro === rubros.length - 1} onSelect={() => { const ultimo = rubros[rubros.length - 1]; if (ultimo) cambiarPosicion(r.id, ultimo.id); }}>Mover al final</DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
-                        <span>
+                        <span className="min-w-0 flex-1 text-left">
                           {variasCompanias ? (
                             <span className="mr-1.5 rounded border border-border px-1 font-mono text-[10px] text-muted-foreground">
                               {codigoCompania(r.companiaId)}
