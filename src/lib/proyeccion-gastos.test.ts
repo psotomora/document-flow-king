@@ -13,6 +13,9 @@ import {
   mesesDesde,
   periodosDeAjuste,
   proyectarFlujo,
+  leerEscenario,
+  primerMesNegativoDe,
+  saldoSegunEscenario,
   validarMontoGasto,
   type RubroGasto,
 } from "./proyeccion-gastos";
@@ -176,4 +179,16 @@ test("un mes nuevo repite el último monto presupuestado del rubro y queda marca
   assert.equal(r.estimados.size, 2);
   // Los montos guardados no se alteran.
   assert.deepEqual(rubros[0]?.montos, { "2027-10": 800, "2027-11": 850 });
+});
+
+test("el escenario decide si el saldo cuenta solo bancos o también los ingresos", () => {
+  const flujo = proyectarFlujo(1000, ["2026-12", "2027-01", "2027-02"], [400, 400, 400], [0, 900, 0]);
+  const ultima = flujo.filas[2];
+  assert.ok(ultima);
+  assert.equal(saldoSegunEscenario(ultima, "bancos"), -200);
+  assert.equal(saldoSegunEscenario(ultima, "ingresos"), 700);
+  assert.equal(primerMesNegativoDe(flujo, "bancos"), "2027-02");
+  assert.equal(primerMesNegativoDe(flujo, "ingresos"), null);
+  assert.equal(leerEscenario("bancos"), "bancos");
+  assert.equal(leerEscenario(undefined), "ingresos");
 });

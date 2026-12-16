@@ -26,9 +26,9 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { filtrarPorCompania, useApp } from "@/contexto/AppContexto";
 import type { Moneda } from "@/data/tipos";
 import { useProyeccionGastos } from "@/hooks/use-proyeccion-gastos";
-import { calcularSaldosPorBanco, totalizarSaldos } from "@/lib/calculos";
+import { calcularSaldoProyectado, calcularSaldosPorBanco, contratosPendientesEnUsd, totalizarSaldos } from "@/lib/calculos";
 import { formatearMoneda, formatearNumero } from "@/lib/formato";
-import { coberturaDeGastos, puntosProyeccion } from "@/lib/graficos-proyeccion";
+import { coberturaConSaldo, coberturaDeGastos, puntosProyeccion } from "@/lib/graficos-proyeccion";
 import { useFiltroGuardado } from "@/lib/preferencias";
 import { moverRubro, ordenarRubros, type OrdenRubros } from "@/lib/orden-rubros";
 import {
@@ -43,6 +43,9 @@ import {
   gastosPorMes,
   ingresosProyectados,
   inicioDeVentana,
+  leerEscenario,
+  primerMesNegativoDe,
+  saldoSegunEscenario,
   mesesDeCalculo,
   mesesDesde,
   proyectarFlujo,
@@ -148,6 +151,9 @@ function PaginaProyeccionGastos() {
   const [posicionContraida, setPosicionContraida] = useFiltroGuardado<boolean>("proyeccionGastos", "posicionContraida", false);
   const [gastosContraidos, setGastosContraidos] = useFiltroGuardado<boolean>("proyeccionGastos", "gastosContraidos", false);
   const [graficosOcultos, setGraficosOcultos] = useFiltroGuardado<boolean>("proyeccionGastos", "graficosContraidos", false);
+  const [escenarioGuardado, setEscenario] = useFiltroGuardado<string>("proyeccionGastos", "escenario", "ingresos");
+  const escenario = leerEscenario(escenarioGuardado);
+  const soloBancos = escenario === "bancos";
   const [arrastrado, setArrastrado] = useState<string | null>(null);
   const [destinoArrastre, setDestinoArrastre] = useState<string | null>(null);
   const [menuRubro, setMenuRubro] = useState<string | null>(null);
@@ -196,6 +202,16 @@ function PaginaProyeccionGastos() {
       totalizarSaldos(calcularSaldosPorBanco(bancosVisibles, pagos, erogaciones, m, transferencias)).saldoNeto;
     const saldoBancos =
       convertirMoneda(saldo("USD"), "USD", moneda, tipoCambio) + convertirMoneda(saldo("CRC"), "CRC", moneda, tipoCambio);
+    // Mismo cálculo del Tablero y de Saldo consolidado: bancos + por cobrar + pedidos + contratos del mes.
+    const consolidado = calcularSaldoProyectado(
+      calcularSaldosPorBanco(bancosVisibles, pagos, erogaciones, "USD", transferencias),
+      calcularSaldosPorBanco(bancosVisibles, pagos, erogaciones, "CRC", transferencias),
+      filtrarPorCompania(facturasCalculadas, companiaActiva),
+      filtrarPorCompania(pedidos, companiaActiva),
+      tipoCambio,
+      contratosPendientesEnUsd(filtrarPorCompania(contratosDelMes, companiaActiva), contratosMesPagados, tipoCambio).usd,
+    );
+    const saldoProyectado = convertirMoneda(consolidado.saldoProyectadoTotalUSD, "USD", moneda, tipoCambio);
     const gastosMes = gastosPorMes(rubros, meses, moneda, tipoCambio);
     const gastosCalculo = gastosPorMes(rubros, mesesCalculo, moneda, tipoCambio);
     const ingresos = ingresosProyectados({
@@ -211,6 +227,7 @@ function PaginaProyeccionGastos() {
     });
     return {
       saldoBancos,
+      saldoProyectado,
       gastosMes,
       ingresos,
       flujo: proyectarFlujo(saldoBancos, mesesCalculo, gastosCalculo, ingresos.total),
@@ -220,7 +237,7 @@ function PaginaProyeccionGastos() {
     contratosMesPagados, companiaActiva, rubros, meses, mesesCalculo, moneda, tipoCambio,
   ]);
 
-  const { saldoBancos, gastosMes, ingresos, flujo } = proyeccion;
+  const { saldoBancos, saldoProyectado, gastosMes, ingresos, flujo } = proyeccion;
   const suma = (valores: (number | null)[]) => valores.reduce<number>((s, v) => s + (v ?? 0), 0);
   // Cada mes visible toma su valor del cálculo; los meses ya transcurridos no se proyectan.
   const indices = meses.map((m) => mesesCalculo.indexOf(m));
@@ -245,13 +262,19 @@ function PaginaProyeccionGastos() {
   const ultimoVisible = meses[meses.length - 1] ?? mesActual;
   const filaFinal =
     flujo.filas.find((f) => f.periodo === ultimoVisible) ?? flujo.filas[flujo.filas.length - 1];
-  const posicionFinal = filaFinal?.posicion ?? saldoBancos;
+  const posicionFinal = filaFinal ? saldoSegunEscenario(filaFinal, escenario) : saldoBancos;
+  const primerNegativo = primerMesNegativoDe(flujo, escenario);
   const sinTipoCambio = !(tipoCambio > 0);
   // Saldo con que inicia cada mes en la capa «solo bancos».
   const inicioSoloBancos = enVentana(flujo.filas, (f) => f.saldoSoloBancos + f.gastos);
   // Los gráficos leen los mismos meses y valores que las tablas.
-  const puntosGrafico = puntosProyeccion(meses, ingresosVentana.total, gastosMes, enVentana(flujo.filas, (f) => f.posicion));
-  const coberturaGrafico = coberturaDeGastos(puntosGrafico);
+  const puntosGrafico = puntosProyeccion(
+    meses,
+    soloBancos ? ingresosVentana.total.map((v) => (v === null ? null : 0)) : ingresosVentana.total,
+    gastosMes,
+    enVentana(flujo.filas, (f) => saldoSegunEscenario(f, escenario)),
+  );
+  const coberturaGrafico = soloBancos ? coberturaConSaldo(puntosGrafico, inicioSoloBancos) : coberturaDeGastos(puntosGrafico);
   const hayEstimados = rubros.some((r) => meses.some((m) => estimados.has(claveEstimado(r.id, m))));
 
   const descargarPlantilla = async () => {
@@ -337,12 +360,31 @@ function PaginaProyeccionGastos() {
         </div>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <Tabs value={escenario} onValueChange={setEscenario}>
+          <TabsList aria-label="Escenario de la proyección">
+            <TabsTrigger value="bancos">Solo bancos</TabsTrigger>
+            <TabsTrigger value="ingresos">Con ingresos proyectados</TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <p className="text-xs text-muted-foreground" data-testid="escenario-detalle">
+          {soloBancos
+            ? "Escenario conservador: los gastos se cubren únicamente con el saldo en bancos de hoy."
+            : "Flujo completo: al saldo en bancos se suman los cobros esperados de cada mes."}
+        </p>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <TarjetaIndicador
           titulo={`Saldo en bancos (${moneda})`}
           valor={formatearMoneda(saldoBancos, moneda)}
           detalle={`Tipo de cambio ${formatearNumero(tipoCambio)}`}
           tono="primario"
+        />
+        <TarjetaIndicador
+          titulo={`Saldo proyectado (${moneda})`}
+          valor={formatearMoneda(saldoProyectado, moneda)}
+          detalle="Bancos + facturas por cobrar + pedidos pendientes + contratos del mes"
         />
         <TarjetaIndicador
           titulo={inicio === mesActual ? "Gastos a 12 meses" : `Gastos ${etiquetaMes(inicio)} – ${etiquetaMes(ultimoVisible)}`}
@@ -366,20 +408,23 @@ function PaginaProyeccionGastos() {
           tono={flujo.mesesCobertura === null ? "exito" : flujo.mesesCobertura < 3 ? "peligro" : "advertencia"}
         />
         <TarjetaIndicador
-          titulo={`Posición a ${etiquetaMes(filaFinal?.periodo ?? ultimoVisible)}`}
+          titulo={`${soloBancos ? "Saldo sin ingresos" : "Posición"} a ${etiquetaMes(filaFinal?.periodo ?? ultimoVisible)}`}
           valor={formatearMoneda(posicionFinal, moneda)}
           detalle={
-            flujo.primerMesNegativo
-              ? `Queda en negativo desde ${etiquetaMes(flujo.primerMesNegativo)}`
-              : `Con ingresos proyectados por ${formatearMoneda(totalIngresos, moneda)}`
+            primerNegativo
+              ? `Queda en negativo desde ${etiquetaMes(primerNegativo)}`
+              : soloBancos
+                ? "Solo con el saldo en bancos, sin ingresos"
+                : `Con ingresos proyectados por ${formatearMoneda(totalIngresos, moneda)}`
           }
-          tono={posicionFinal < 0 || flujo.primerMesNegativo ? "peligro" : "exito"}
+          tono={posicionFinal < 0 || primerNegativo ? "peligro" : "exito"}
         />
       </div>
 
       <GraficosProyeccion
         puntos={puntosGrafico}
         cobertura={coberturaGrafico}
+        escenario={escenario}
         moneda={moneda}
         periodo={`${etiquetaMes(inicio)} – ${etiquetaMes(ultimoVisible)}`}
         contraida={graficosOcultos}
@@ -428,7 +473,7 @@ function PaginaProyeccionGastos() {
               <FilaPosicion etiqueta="Gastos proyectados" valores={gastosProyectados} total={totalGastosProyectados} />
               </> : null}
               <FilaPosicion etiqueta="Saldo sin ingresos" valores={enVentana(flujo.filas, (f) => f.saldoSoloBancos)} variante="saldo" />
-              {!posicionContraida ? <>
+              {!posicionContraida && !soloBancos ? <>
               <tr className="border-b border-border">
                 <th colSpan={meses.length + 2} scope="colgroup" className="bg-card px-3 pt-4 pb-1 text-left text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
                   2. Con los ingresos proyectados
@@ -441,7 +486,9 @@ function PaginaProyeccionGastos() {
               <FilaPosicion etiqueta="Gastos proyectados" valores={gastosProyectados} total={totalGastosProyectados} />
               <FilaPosicion etiqueta="Neto del mes" valores={enVentana(flujo.filas, (f) => f.neto)} total={totalIngresos + totalGastosProyectados} />
               </> : null}
-              <FilaPosicion etiqueta="Posición acumulada" valores={enVentana(flujo.filas, (f) => f.posicion)} variante="saldo" />
+              {soloBancos ? null : (
+                <FilaPosicion etiqueta="Posición acumulada" valores={enVentana(flujo.filas, (f) => f.posicion)} variante="saldo" />
+              )}
             </tbody>
           </table>
         </div>

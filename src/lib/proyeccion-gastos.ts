@@ -270,3 +270,20 @@ export function proyectarFlujo(
     primerMesNegativo: filas.find((f) => f.posicion < -0.009)?.periodo ?? null,
   };
 }
+
+/** Escenario de la proyección: solo el saldo en bancos, o sumando los ingresos proyectados. */
+export type EscenarioFlujo = "bancos" | "ingresos";
+
+export function leerEscenario(valor: unknown): EscenarioFlujo {
+  return valor === "bancos" ? "bancos" : "ingresos";
+}
+
+/** Saldo al cierre del mes según el escenario activo. */
+export function saldoSegunEscenario(fila: FilaFlujo, escenario: EscenarioFlujo): number {
+  return escenario === "bancos" ? fila.saldoSoloBancos : fila.posicion;
+}
+
+/** Primer mes en que el saldo del escenario queda en negativo. */
+export function primerMesNegativoDe(flujo: FlujoProyectado, escenario: EscenarioFlujo): string | null {
+  return flujo.filas.find((f) => saldoSegunEscenario(f, escenario) < -0.009)?.periodo ?? null;
+}

@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import type { Moneda } from "@/data/tipos";
 import { formatearMoneda, formatearPorcentaje } from "@/lib/formato";
 import type { PuntoCobertura, PuntoProyeccion } from "@/lib/graficos-proyeccion";
+import type { EscenarioFlujo } from "@/lib/proyeccion-gastos";
 
 const estiloTooltip = { background: "var(--card)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 };
 const ejes = { fontSize: 11, fill: "var(--muted-foreground)" };
@@ -30,9 +31,11 @@ function compacto(valor: number, moneda: Moneda) {
 }
 
 /** Solo dibuja: los valores llegan ya calculados por la pantalla, iguales a los de sus tablas. */
-export function GraficosProyeccion({ puntos, cobertura, moneda, periodo, contraida, onContraidaCambio }: {
+export function GraficosProyeccion({ puntos, cobertura, escenario, moneda, periodo, contraida, onContraidaCambio }: {
   puntos: PuntoProyeccion[];
   cobertura: PuntoCobertura[];
+  /** Solo bancos: sin barras de ingresos; la línea y la cobertura parten del saldo en bancos. */
+  escenario: EscenarioFlujo;
   moneda: Moneda;
   /** Texto del rango de meses visible, el mismo del selector. */
   periodo: string;
@@ -43,6 +46,8 @@ export function GraficosProyeccion({ puntos, cobertura, moneda, periodo, contrai
   const sinDatos = puntos.every((p) => !p.ingresos && !p.gastos);
   const conCobertura = cobertura.filter((p) => p.cobertura !== null);
   const cubiertos = conCobertura.filter((p) => (p.cobertura ?? 0) >= 100).length;
+  const soloBancos = escenario === "bancos";
+  const tituloFlujo = soloBancos ? "Gastos y saldo sin ingresos por mes" : "Ingresos, gastos y posición acumulada por mes";
   const mesCorto = (v: string) => v.replace(/ \d\d(\d\d)$/, " $1");
 
   return (
@@ -62,13 +67,13 @@ export function GraficosProyeccion({ puntos, cobertura, moneda, periodo, contrai
 
       <div id="contenido-graficos" hidden={contraida} className="mt-4 grid gap-4 lg:grid-cols-2">
         <div className="min-w-0 rounded-md border border-border p-3">
-          <p className="mb-3 text-sm font-medium">Ingresos, gastos y posición acumulada por mes</p>
+          <p className="mb-3 text-sm font-medium" data-testid="graficos-titulo-flujo">{tituloFlujo}</p>
           {contraida ? null : sinDatos ? (
             <p className="flex h-64 items-center justify-center text-center text-sm text-muted-foreground">
               No hay ingresos ni gastos proyectados en estos meses.
             </p>
           ) : (
-            <div className="relative h-64 w-full min-w-0" role="img" aria-label={`Ingresos, gastos y posición acumulada por mes, ${periodo}`}>
+            <div className="relative h-64 w-full min-w-0" role="img" data-testid="grafico-flujo" aria-label={`${tituloFlujo}, ${periodo}`}>
               <div className="absolute inset-0"><ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={puntos} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
@@ -77,9 +82,11 @@ export function GraficosProyeccion({ puntos, cobertura, moneda, periodo, contrai
                   <Tooltip formatter={(v: number) => fmt(v)} contentStyle={estiloTooltip} />
                   <Legend wrapperStyle={{ fontSize: 12 }} />
                   <ReferenceLine y={0} stroke="var(--border)" />
-                  <Bar isAnimationActive={false} dataKey="ingresos" name="Ingresos" fill="var(--exito)" radius={[3, 3, 0, 0]} />
+                  {soloBancos ? null : (
+                    <Bar isAnimationActive={false} dataKey="ingresos" name="Ingresos" fill="var(--exito)" radius={[3, 3, 0, 0]} />
+                  )}
                   <Bar isAnimationActive={false} dataKey="gastos" name="Gastos" fill="var(--destructive)" radius={[3, 3, 0, 0]} />
-                  <Line isAnimationActive={false} dataKey="posicion" name="Posición acumulada" type="linear" stroke="var(--primary)" strokeWidth={2} dot />
+                  <Line isAnimationActive={false} dataKey="posicion" name={soloBancos ? "Saldo sin ingresos" : "Posición acumulada"} type="linear" stroke="var(--primary)" strokeWidth={2} dot />
                 </ComposedChart>
               </ResponsiveContainer></div>
             </div>
@@ -91,23 +98,24 @@ export function GraficosProyeccion({ puntos, cobertura, moneda, periodo, contrai
             <p className="text-sm font-medium">Cobertura de gastos por mes</p>
             {conCobertura.length > 0 && (
               <p className="text-xs text-muted-foreground" data-testid="graficos-cobertura-resumen">
-                {cubiertos} de {conCobertura.length} meses cubiertos
+                {cubiertos} de {conCobertura.length} meses cubiertos{soloBancos ? " con bancos" : ""}
               </p>
             )}
           </div>
           {contraida ? null : conCobertura.length === 0 ? (
             <p className="flex h-64 items-center justify-center text-center text-sm text-muted-foreground">
-              No hay gastos con ingresos proyectados en estos meses.
+              {soloBancos ? "No hay gastos proyectados en estos meses." : "No hay gastos con ingresos proyectados en estos meses."}
             </p>
           ) : (
             <div className="relative h-64 w-full min-w-0" role="img" data-testid="grafico-cobertura"
-              aria-label={`Porcentaje de los gastos de cada mes cubierto por sus ingresos, ${periodo}`}>
+              aria-label={`Porcentaje de los gastos de cada mes cubierto por ${soloBancos ? "el saldo en bancos" : "sus ingresos"}, ${periodo}`}>
               <div className="absolute inset-0"><ResponsiveContainer width="100%" height="100%">
                 <BarChart data={cobertura} margin={{ top: 8, right: 40, bottom: 0, left: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
                   <XAxis dataKey="etiqueta" tick={ejes} minTickGap={4} tickFormatter={mesCorto} />
                   <YAxis tick={ejes} width={56} tickFormatter={(v: number) => `${Math.round(v)} %`}
-                    domain={[0, (max: number) => Math.max(120, Math.ceil(max / 20) * 20)]} />
+                    allowDataOverflow
+                    domain={[0, (max: number) => Math.min(300, Math.max(120, Math.ceil(max / 20) * 20))]} />
                   <Tooltip formatter={(v: number) => formatearPorcentaje(v)} contentStyle={estiloTooltip} />
                   <Bar isAnimationActive={false} dataKey="cobertura" name="Cobertura" radius={[3, 3, 0, 0]}>
                     {cobertura.map((p) => (
@@ -121,7 +129,9 @@ export function GraficosProyeccion({ puntos, cobertura, moneda, periodo, contrai
             </div>
           )}
           <p className="mt-2 text-xs text-muted-foreground">
-            Ingresos del mes como porcentaje de sus gastos. Bajo 100 %, el mes se apoya en el saldo acumulado.
+            {soloBancos
+              ? "Saldo en bancos al iniciar el mes como porcentaje de sus gastos, sin contar ingresos. Bajo 100 %, el saldo no alcanza. La escala se limita a 300 %."
+              : "Ingresos del mes como porcentaje de sus gastos. Bajo 100 %, el mes se apoya en el saldo acumulado. La escala se limita a 300 %."}
           </p>
         </div>
       </div>

@@ -39,3 +39,19 @@ export function coberturaDeGastos(puntos: readonly PuntoProyeccion[]): PuntoCobe
     cobertura: p.ingresos === null || !(p.gastos > 0.009) ? null : (p.ingresos / p.gastos) * 100,
   }));
 }
+
+/** Escenario solo bancos: qué porcentaje de los gastos del mes cubre el saldo en bancos con que inicia.
+ *  Un saldo inicial negativo no cubre nada. */
+export function coberturaConSaldo(
+  puntos: readonly PuntoProyeccion[],
+  saldosIniciales: readonly (number | null)[],
+): PuntoCobertura[] {
+  return puntos.map((p, i) => {
+    const saldo = saldosIniciales[i] ?? null;
+    return {
+      periodo: p.periodo,
+      etiqueta: p.etiqueta,
+      cobertura: saldo === null || !(p.gastos > 0.009) ? null : (Math.max(saldo, 0) / p.gastos) * 100,
+    };
+  });
+}
