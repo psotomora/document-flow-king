@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## 2.2.2 - 2026-12-16
+
+- Proyección de gastos: se conserva el gráfico de ingresos, gastos y posición acumulada, y el de rubros con mayor gasto se reemplaza por «Cobertura de gastos por mes»: ingresos del mes como porcentaje de sus gastos, en verde desde 100 % y en rojo por debajo, con línea de referencia y el conteo de meses cubiertos.
+- Ambos gráficos ocupan la misma medida dentro de la tarjeta (mitad y mitad; uno debajo del otro en pantallas angostas).
+- Producción: solo aplicación web; sin cambios en API, SQL ni agente.
+
 ## 2.2.1 - 2026-12-16
 
 - Los gráficos se trasladan del Tablero a Proyección de gastos, en una tarjeta debajo de los indicadores que se contrae y expande con preferencia recordada por usuario. El Tablero vuelve a su diseño anterior.

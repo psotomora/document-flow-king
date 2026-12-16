@@ -1,5 +1,4 @@
-import type { Moneda } from "../data/tipos";
-import { convertirMoneda, etiquetaMes, type RubroGasto } from "./proyeccion-gastos";
+import { etiquetaMes } from "./proyeccion-gastos";
 
 export interface PuntoProyeccion {
   periodo: string;
@@ -9,7 +8,12 @@ export interface PuntoProyeccion {
   gastos: number;
   posicion: number | null;
 }
-export interface RubroConGasto { id: string; nombre: string; monto: number; porcentaje: number }
+export interface PuntoCobertura {
+  periodo: string;
+  etiqueta: string;
+  /** Ingresos del mes como porcentaje de sus gastos; null si el mes ya transcurrió o no tiene gastos. */
+  cobertura: number | null;
+}
 
 /** Un punto por mes visible, con los mismos valores que muestran las tablas de la pantalla. */
 export function puntosProyeccion(
@@ -27,23 +31,11 @@ export function puntosProyeccion(
   }));
 }
 
-/** Rubros con mayor gasto en los meses visibles; el porcentaje es sobre el gasto total de esos meses. */
-export function rubrosConMasGasto(
-  rubros: readonly RubroGasto[],
-  meses: readonly string[],
-  moneda: Moneda,
-  tipoCambio: number,
-  cantidad = 5,
-): RubroConGasto[] {
-  const totales = rubros.map((r) => ({
-    id: r.id,
-    nombre: r.nombre,
-    monto: meses.reduce((s, m) => s + convertirMoneda(r.montos[m] ?? 0, r.moneda, moneda, tipoCambio), 0),
+/** Cobertura mensual: qué porcentaje de los gastos del mes cubren sus ingresos proyectados. */
+export function coberturaDeGastos(puntos: readonly PuntoProyeccion[]): PuntoCobertura[] {
+  return puntos.map((p) => ({
+    periodo: p.periodo,
+    etiqueta: p.etiqueta,
+    cobertura: p.ingresos === null || !(p.gastos > 0.009) ? null : (p.ingresos / p.gastos) * 100,
   }));
-  const total = totales.reduce((s, r) => s + r.monto, 0);
-  return totales
-    .filter((r) => r.monto > 0.009)
-    .sort((a, b) => b.monto - a.monto || a.nombre.localeCompare(b.nombre, "es"))
-    .slice(0, cantidad)
-    .map((r) => ({ ...r, porcentaje: total > 0 ? (r.monto / total) * 100 : 0 }));
 }

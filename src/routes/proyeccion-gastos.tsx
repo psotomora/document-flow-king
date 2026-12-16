@@ -28,7 +28,7 @@ import type { Moneda } from "@/data/tipos";
 import { useProyeccionGastos } from "@/hooks/use-proyeccion-gastos";
 import { calcularSaldosPorBanco, totalizarSaldos } from "@/lib/calculos";
 import { formatearMoneda, formatearNumero } from "@/lib/formato";
-import { puntosProyeccion, rubrosConMasGasto } from "@/lib/graficos-proyeccion";
+import { coberturaDeGastos, puntosProyeccion } from "@/lib/graficos-proyeccion";
 import { useFiltroGuardado } from "@/lib/preferencias";
 import { moverRubro, ordenarRubros, type OrdenRubros } from "@/lib/orden-rubros";
 import {
@@ -251,7 +251,7 @@ function PaginaProyeccionGastos() {
   const inicioSoloBancos = enVentana(flujo.filas, (f) => f.saldoSoloBancos + f.gastos);
   // Los gráficos leen los mismos meses y valores que las tablas.
   const puntosGrafico = puntosProyeccion(meses, ingresosVentana.total, gastosMes, enVentana(flujo.filas, (f) => f.posicion));
-  const rubrosGrafico = rubrosConMasGasto(rubros, meses, moneda, tipoCambio);
+  const coberturaGrafico = coberturaDeGastos(puntosGrafico);
   const hayEstimados = rubros.some((r) => meses.some((m) => estimados.has(claveEstimado(r.id, m))));
 
   const descargarPlantilla = async () => {
@@ -379,7 +379,7 @@ function PaginaProyeccionGastos() {
 
       <GraficosProyeccion
         puntos={puntosGrafico}
-        rubros={rubrosGrafico}
+        cobertura={coberturaGrafico}
         moneda={moneda}
         periodo={`${etiquetaMes(inicio)} – ${etiquetaMes(ultimoVisible)}`}
         contraida={graficosOcultos}

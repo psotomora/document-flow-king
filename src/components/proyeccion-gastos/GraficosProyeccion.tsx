@@ -1,7 +1,9 @@
 import { ChevronDown, ChevronUp } from "lucide-react";
 import {
   Bar,
+  BarChart,
   CartesianGrid,
+  Cell,
   ComposedChart,
   Legend,
   Line,
@@ -14,7 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import type { Moneda } from "@/data/tipos";
 import { formatearMoneda, formatearPorcentaje } from "@/lib/formato";
-import type { PuntoProyeccion, RubroConGasto } from "@/lib/graficos-proyeccion";
+import type { PuntoCobertura, PuntoProyeccion } from "@/lib/graficos-proyeccion";
 
 const estiloTooltip = { background: "var(--card)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 };
 const ejes = { fontSize: 11, fill: "var(--muted-foreground)" };
@@ -28,9 +30,9 @@ function compacto(valor: number, moneda: Moneda) {
 }
 
 /** Solo dibuja: los valores llegan ya calculados por la pantalla, iguales a los de sus tablas. */
-export function GraficosProyeccion({ puntos, rubros, moneda, periodo, contraida, onContraidaCambio }: {
+export function GraficosProyeccion({ puntos, cobertura, moneda, periodo, contraida, onContraidaCambio }: {
   puntos: PuntoProyeccion[];
-  rubros: RubroConGasto[];
+  cobertura: PuntoCobertura[];
   moneda: Moneda;
   /** Texto del rango de meses visible, el mismo del selector. */
   periodo: string;
@@ -39,6 +41,9 @@ export function GraficosProyeccion({ puntos, rubros, moneda, periodo, contraida,
 }) {
   const fmt = (v: number) => formatearMoneda(v, moneda);
   const sinDatos = puntos.every((p) => !p.ingresos && !p.gastos);
+  const conCobertura = cobertura.filter((p) => p.cobertura !== null);
+  const cubiertos = conCobertura.filter((p) => (p.cobertura ?? 0) >= 100).length;
+  const mesCorto = (v: string) => v.replace(/ \d\d(\d\d)$/, " $1");
 
   return (
     <section aria-labelledby="titulo-graficos" className="rounded-lg border border-border bg-card p-4" data-testid="tarjeta-graficos">
@@ -55,7 +60,7 @@ export function GraficosProyeccion({ puntos, rubros, moneda, periodo, contraida,
         <p className="text-xs text-muted-foreground" data-testid="graficos-periodo">{periodo} · Montos en {moneda}</p>
       </div>
 
-      <div id="contenido-graficos" hidden={contraida} className="mt-4 grid gap-4 lg:grid-cols-[3fr_2fr]">
+      <div id="contenido-graficos" hidden={contraida} className="mt-4 grid gap-4 lg:grid-cols-2">
         <div className="min-w-0 rounded-md border border-border p-3">
           <p className="mb-3 text-sm font-medium">Ingresos, gastos y posición acumulada por mes</p>
           {contraida ? null : sinDatos ? (
@@ -67,7 +72,7 @@ export function GraficosProyeccion({ puntos, rubros, moneda, periodo, contraida,
               <div className="absolute inset-0"><ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={puntos} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-                  <XAxis dataKey="etiqueta" tick={ejes} minTickGap={4} tickFormatter={(v: string) => v.replace(/ \d\d(\d\d)$/, " $1")} />
+                  <XAxis dataKey="etiqueta" tick={ejes} minTickGap={4} tickFormatter={mesCorto} />
                   <YAxis tick={ejes} width={56} tickFormatter={(v: number) => compacto(v, moneda)} />
                   <Tooltip formatter={(v: number) => fmt(v)} contentStyle={estiloTooltip} />
                   <Legend wrapperStyle={{ fontSize: 12 }} />
@@ -82,29 +87,42 @@ export function GraficosProyeccion({ puntos, rubros, moneda, periodo, contraida,
         </div>
 
         <div className="min-w-0 rounded-md border border-border p-3">
-          <p className="text-sm font-medium">Rubros con mayor gasto</p>
-          {rubros.length === 0 ? (
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <p className="text-sm font-medium">Cobertura de gastos por mes</p>
+            {conCobertura.length > 0 && (
+              <p className="text-xs text-muted-foreground" data-testid="graficos-cobertura-resumen">
+                {cubiertos} de {conCobertura.length} meses cubiertos
+              </p>
+            )}
+          </div>
+          {contraida ? null : conCobertura.length === 0 ? (
             <p className="flex h-64 items-center justify-center text-center text-sm text-muted-foreground">
-              No hay gastos presupuestados en estos meses.
+              No hay gastos con ingresos proyectados en estos meses.
             </p>
           ) : (
-            <ol className="mt-4 space-y-3" data-testid="graficos-rubros">
-              {rubros.map((r) => (
-                <li key={r.id} className="min-w-0">
-                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 text-sm">
-                    <span className="truncate" title={r.nombre}>{r.nombre}</span>
-                    <span className="shrink-0 font-medium tabular-nums">
-                      {fmt(r.monto)} <span className="text-xs font-normal text-muted-foreground">({formatearPorcentaje(r.porcentaje)})</span>
-                    </span>
-                  </div>
-                  <div className="mt-1 h-2 overflow-hidden rounded-full bg-muted">
-                    <div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(r.porcentaje, 1)}%` }} />
-                  </div>
-                </li>
-              ))}
-              <li className="pt-1 text-xs text-muted-foreground">Porcentaje sobre el gasto total de los meses visibles.</li>
-            </ol>
+            <div className="relative h-64 w-full min-w-0" role="img" data-testid="grafico-cobertura"
+              aria-label={`Porcentaje de los gastos de cada mes cubierto por sus ingresos, ${periodo}`}>
+              <div className="absolute inset-0"><ResponsiveContainer width="100%" height="100%">
+                <BarChart data={cobertura} margin={{ top: 8, right: 40, bottom: 0, left: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                  <XAxis dataKey="etiqueta" tick={ejes} minTickGap={4} tickFormatter={mesCorto} />
+                  <YAxis tick={ejes} width={56} tickFormatter={(v: number) => `${Math.round(v)} %`}
+                    domain={[0, (max: number) => Math.max(120, Math.ceil(max / 20) * 20)]} />
+                  <Tooltip formatter={(v: number) => formatearPorcentaje(v)} contentStyle={estiloTooltip} />
+                  <Bar isAnimationActive={false} dataKey="cobertura" name="Cobertura" radius={[3, 3, 0, 0]}>
+                    {cobertura.map((p) => (
+                      <Cell key={p.periodo} fill={(p.cobertura ?? 0) >= 100 ? "var(--exito)" : "var(--destructive)"} />
+                    ))}
+                  </Bar>
+                  <ReferenceLine y={100} stroke="var(--foreground)" strokeDasharray="4 4"
+                    label={{ value: "100 %", position: "right", fontSize: 11, fill: "var(--muted-foreground)" }} />
+                </BarChart>
+              </ResponsiveContainer></div>
+            </div>
           )}
+          <p className="mt-2 text-xs text-muted-foreground">
+            Ingresos del mes como porcentaje de sus gastos. Bajo 100 %, el mes se apoya en el saldo acumulado.
+          </p>
         </div>
       </div>
     </section>
