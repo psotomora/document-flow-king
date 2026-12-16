@@ -3,7 +3,7 @@ using Dapper;
 
 namespace FlujoEfectivo.Api.Seguridad;
 
-/// <summary>Una sola sesión activa por usuario; el segundo ingreso se rechaza.</summary>
+/// <summary>Sesión única excepto para Súper Administradores, según su permiso actual en SQL.</summary>
 public static class SesionUnica
 {
     public const int MinutosInactividad = 3;
@@ -17,6 +17,8 @@ public static class SesionUnica
     public static Guid? Abrir(IDbConnection cn, int usuarioId)
     {
         var nueva = Guid.NewGuid();
+        // No reemplazar la sesión compartida: los tokens del Superadmin deben coexistir.
+        if (EsSuperAdministrador(cn, usuarioId)) return nueva;
         var filas = cn.Execute(
             """
             UPDATE flujo.Usuario SET SesionId = @nueva, UltimaActividad = SYSUTCDATETIME()
@@ -31,10 +33,12 @@ public static class SesionUnica
     /// <summary>Valida la sesión del token y renueva la actividad (como máximo cada 30 s).</summary>
     public static bool Validar(IDbConnection cn, int usuarioId, Guid sesionId)
     {
+        // Consultar en cada petición; retirar el permiso elimina inmediatamente la excepción.
+        if (EsSuperAdministrador(cn, usuarioId)) return true;
         var vigente = cn.ExecuteScalar<int>(
             """
             SELECT COUNT(*) FROM flujo.Usuario
-            WHERE UsuarioId = @usuarioId AND SesionId = @sesionId
+            WHERE UsuarioId = @usuarioId AND Activo = 1 AND SesionId = @sesionId
             """, new { usuarioId, sesionId }) == 1;
         if (vigente)
             cn.Execute(
@@ -46,8 +50,22 @@ public static class SesionUnica
         return vigente;
     }
 
-    public static void Cerrar(IDbConnection cn, int usuarioId, Guid sesionId) =>
+    public static void Cerrar(IDbConnection cn, int usuarioId, Guid sesionId)
+    {
+        if (EsSuperAdministrador(cn, usuarioId)) return;
         cn.Execute(
             "UPDATE flujo.Usuario SET SesionId = NULL, UltimaActividad = NULL WHERE UsuarioId = @usuarioId AND SesionId = @sesionId",
             new { usuarioId, sesionId });
+    }
+
+    private static bool EsSuperAdministrador(IDbConnection cn, int usuarioId)
+    {
+        // Instalaciones sin el script 23 conservan la sesión única, sin referenciar la columna ausente.
+        if (cn.ExecuteScalar<int>(
+            "SELECT CASE WHEN COL_LENGTH('flujo.Usuario', 'SuperAdministrador') IS NOT NULL THEN 1 ELSE 0 END") != 1)
+            return false;
+        return cn.ExecuteScalar<int>(
+            "SELECT COUNT(*) FROM flujo.Usuario WHERE UsuarioId = @usuarioId AND Activo = 1 AND SuperAdministrador = 1",
+            new { usuarioId }) == 1;
+    }
 }

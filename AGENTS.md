@@ -34,7 +34,7 @@ Receivable projections use calcularSaldoProyectado with the same calculated invo
 - Company catalog writes derive tenant ownership from the database user context and never reassign tenants; scoped updates and transactional auditing preserve isolation without accepting client tenant IDs.
 - Direct Softland settings visibility uses the session tenant code through mostrarConexionDirecta, not roles or company filters; unresolved connected sessions stay hidden and user-keyed session reads prevent stale tenant visibility. This is presentation only, not API authorization.
 - Agent company JSON is generated from the session-scoped company catalog, not the active company filter; schemas are explicitly editable suggestions and export contains only Companias, never credentials, to preserve existing agent settings.
-- Single-session login lives in Seguridad/SesionUnica.cs so a second login gets 409 and never displaces the first.
+- Session rules live in Seguridad/SesionUnica.cs: only SQL Superadmin allows concurrent tokens; others get 409.
 - Payable payment marks own a linked erogation; create/update/reversal and audit share one locked transaction, and edits go through the payable dialog to prevent bank/document divergence.
 - Registered bank movement findings use movimientos-hallazgos to distinguish existing links from company/currency-scoped suggestions; they never apply payments or create records.
 - Bank deposits are Pago rows with no invoice (FacturaId empty, Metodo "Depósito", AplicaFactura=0) so bank balances, tenant bank scoping and reports reuse the payment path without SQL changes; bank balance cards use TarjetasSaldosBancos (calcularSaldosPorBanco) to match the Bancos screen.

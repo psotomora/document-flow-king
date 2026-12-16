@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## 2.1.6 - 2026-12-16
+
+- API 2.0.2: excepción de sesión única para usuarios activos con SuperAdministrador en SQL; permite tokens concurrentes con contraseña o Passkey sin desplazar el primer ingreso. El permiso se verifica en cada petición, no desde el token.
+- Los demás usuarios conservan el rechazo del segundo ingreso; retirar el permiso o desactivar el usuario elimina la excepción. Salir no interrumpe los otros equipos del Superadmin.
+- Producción: actualizar solo API y reiniciar el servicio; web opcional para mostrar historial. Sin scripts SQL nuevos ni cambios en el agente.
+
 ## 2.1.5 - 2026-12-16
 
 - Gastos por rubro: nombres alineados a la izquierda junto al control de puntos; se conservan los botones de edición y eliminación, sin cambiar el orden ni los montos.
