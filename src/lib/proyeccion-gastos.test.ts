@@ -12,6 +12,7 @@ import {
   ingresosProyectados,
   mesesDesde,
   periodosDeAjuste,
+  mesesCubiertosDe,
   proyectarFlujo,
   leerEscenario,
   primerMesNegativoDe,
@@ -191,4 +192,11 @@ test("el escenario decide si el saldo cuenta solo bancos o también los ingresos
   assert.equal(primerMesNegativoDe(flujo, "ingresos"), null);
   assert.equal(leerEscenario("bancos"), "bancos");
   assert.equal(leerEscenario(undefined), "ingresos");
+});
+
+test("los meses cubiertos cambian con el escenario", () => {
+  const flujo = proyectarFlujo(1000, ["2026-12", "2027-01", "2027-02", "2027-03"], [400, 400, 400, 400], [0, 300, 0, 0]);
+  assert.equal(mesesCubiertosDe(flujo, "bancos"), 2);
+  assert.equal(mesesCubiertosDe(flujo, "ingresos"), 3);
+  assert.equal(mesesCubiertosDe(proyectarFlujo(1000, ["2026-12"], [400], [0]), "ingresos"), null);
 });

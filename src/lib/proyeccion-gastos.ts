@@ -287,3 +287,9 @@ export function saldoSegunEscenario(fila: FilaFlujo, escenario: EscenarioFlujo):
 export function primerMesNegativoDe(flujo: FlujoProyectado, escenario: EscenarioFlujo): string | null {
   return flujo.filas.find((f) => saldoSegunEscenario(f, escenario) < -0.009)?.periodo ?? null;
 }
+
+/** Meses completos que el escenario cubre antes de quedar en negativo; null si cubre todo el horizonte. */
+export function mesesCubiertosDe(flujo: FlujoProyectado, escenario: EscenarioFlujo): number | null {
+  const i = flujo.filas.findIndex((f) => saldoSegunEscenario(f, escenario) < -0.009);
+  return i === -1 ? null : i;
+}

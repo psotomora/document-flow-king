@@ -28,7 +28,7 @@ import type { Moneda } from "@/data/tipos";
 import { useProyeccionGastos } from "@/hooks/use-proyeccion-gastos";
 import { calcularSaldoProyectado, calcularSaldosPorBanco, contratosPendientesEnUsd, totalizarSaldos } from "@/lib/calculos";
 import { formatearMoneda, formatearNumero } from "@/lib/formato";
-import { coberturaConSaldo, coberturaDeGastos, puntosProyeccion } from "@/lib/graficos-proyeccion";
+import { coberturaEnCascada, puntosProyeccion } from "@/lib/graficos-proyeccion";
 import { useFiltroGuardado } from "@/lib/preferencias";
 import { moverRubro, ordenarRubros, type OrdenRubros } from "@/lib/orden-rubros";
 import {
@@ -44,6 +44,7 @@ import {
   ingresosProyectados,
   inicioDeVentana,
   leerEscenario,
+  mesesCubiertosDe,
   primerMesNegativoDe,
   saldoSegunEscenario,
   mesesDeCalculo,
@@ -267,6 +268,7 @@ function PaginaProyeccionGastos() {
   const sinTipoCambio = !(tipoCambio > 0);
   // Saldo con que inicia cada mes en la capa «solo bancos».
   const inicioSoloBancos = enVentana(flujo.filas, (f) => f.saldoSoloBancos + f.gastos);
+  const mesesCubiertos = mesesCubiertosDe(flujo, escenario);
   // Los gráficos leen los mismos meses y valores que las tablas.
   const puntosGrafico = puntosProyeccion(
     meses,
@@ -274,7 +276,7 @@ function PaginaProyeccionGastos() {
     gastosMes,
     enVentana(flujo.filas, (f) => saldoSegunEscenario(f, escenario)),
   );
-  const coberturaGrafico = soloBancos ? coberturaConSaldo(puntosGrafico, inicioSoloBancos) : coberturaDeGastos(puntosGrafico);
+  const coberturaGrafico = coberturaEnCascada(puntosGrafico);
   const hayEstimados = rubros.some((r) => meses.some((m) => estimados.has(claveEstimado(r.id, m))));
 
   const descargarPlantilla = async () => {
@@ -392,20 +394,22 @@ function PaginaProyeccionGastos() {
           detalle={`${rubros.length} rubros presupuestados`}
         />
         <TarjetaIndicador
-          titulo="Cobertura solo con bancos"
+          titulo={soloBancos ? "Cobertura solo con bancos" : "Cobertura con ingresos proyectados"}
           valor={
-            flujo.mesesCobertura === null
+            mesesCubiertos === null
               ? `Más de ${mesesCalculo.length} meses`
-              : flujo.mesesCobertura === 1
+              : mesesCubiertos === 1
                 ? "1 mes"
-                : `${flujo.mesesCobertura} meses`
+                : `${mesesCubiertos} meses`
           }
           detalle={
-            flujo.mesesCobertura === null
-              ? "El saldo actual cubre todo el horizonte"
-              : `Sin ingresos, el saldo se agota en ${etiquetaMes(mesesCalculo[flujo.mesesCobertura] ?? "")}`
+            mesesCubiertos === null
+              ? soloBancos
+                ? "El saldo actual cubre todo el horizonte"
+                : "El saldo actual y los ingresos proyectados cubren todo el horizonte"
+              : `${soloBancos ? "Sin ingresos" : "Aun con los ingresos proyectados"}, el saldo se agota en ${etiquetaMes(mesesCalculo[mesesCubiertos] ?? "")}`
           }
-          tono={flujo.mesesCobertura === null ? "exito" : flujo.mesesCobertura < 3 ? "peligro" : "advertencia"}
+          tono={mesesCubiertos === null ? "exito" : mesesCubiertos < 3 ? "peligro" : "advertencia"}
         />
         <TarjetaIndicador
           titulo={`${soloBancos ? "Saldo sin ingresos" : "Posición"} a ${etiquetaMes(filaFinal?.periodo ?? ultimoVisible)}`}

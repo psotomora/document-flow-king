@@ -11,7 +11,7 @@ export interface PuntoProyeccion {
 export interface PuntoCobertura {
   periodo: string;
   etiqueta: string;
-  /** Ingresos del mes como porcentaje de sus gastos; null si el mes ya transcurrió o no tiene gastos. */
+  /** Porcentaje de los gastos del mes que alcanza a pagar el disponible acumulado; null si el mes ya transcurrió o no tiene gastos. */
   cobertura: number | null;
 }
 
@@ -31,27 +31,16 @@ export function puntosProyeccion(
   }));
 }
 
-/** Cobertura mensual: qué porcentaje de los gastos del mes cubren sus ingresos proyectados. */
-export function coberturaDeGastos(puntos: readonly PuntoProyeccion[]): PuntoCobertura[] {
+/** Cobertura en cascada: el disponible (saldo más los ingresos del escenario) paga los gastos mes a mes
+ *  y el sobrante pasa al siguiente. 100 % mientras alcanza, la parte cubierta en el mes en que se agota
+ *  y 0 % después. Se deriva de la posición al cierre, así coincide con la tabla. */
+export function coberturaEnCascada(puntos: readonly PuntoProyeccion[]): PuntoCobertura[] {
   return puntos.map((p) => ({
     periodo: p.periodo,
     etiqueta: p.etiqueta,
-    cobertura: p.ingresos === null || !(p.gastos > 0.009) ? null : (p.ingresos / p.gastos) * 100,
+    cobertura:
+      p.posicion === null || !(p.gastos > 0.009)
+        ? null
+        : Math.round(Math.min(1, Math.max(0, (p.posicion + p.gastos) / p.gastos)) * 1000) / 10,
   }));
-}
-
-/** Escenario solo bancos: qué porcentaje de los gastos del mes cubre el saldo en bancos con que inicia.
- *  Un saldo inicial negativo no cubre nada. */
-export function coberturaConSaldo(
-  puntos: readonly PuntoProyeccion[],
-  saldosIniciales: readonly (number | null)[],
-): PuntoCobertura[] {
-  return puntos.map((p, i) => {
-    const saldo = saldosIniciales[i] ?? null;
-    return {
-      periodo: p.periodo,
-      etiqueta: p.etiqueta,
-      cobertura: saldo === null || !(p.gastos > 0.009) ? null : (Math.max(saldo, 0) / p.gastos) * 100,
-    };
-  });
 }

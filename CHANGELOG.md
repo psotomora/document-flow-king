@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## 2.3.1 - 2026-12-16
+
+- Proyección de gastos: «Cobertura de gastos por mes» aplica el disponible del escenario (saldo en bancos, o saldo más ingresos proyectados) a los gastos mes a mes; 100 % mientras alcanza, la parte cubierta en el mes en que se agota y 0 % después.
+- La tarjeta de cobertura cambia con el selector: «Cobertura solo con bancos» o «Cobertura con ingresos proyectados», con los meses que alcanza y el mes en que se agota.
+- El gráfico de ingresos, gastos y posición usa una escala a la derecha para el saldo, de modo que las barras mensuales se lean bien.
+- Producción: solo aplicación web; sin cambios en API, SQL ni agente.
+
 ## 2.3.0 - 2026-12-16
 
 - Proyección de gastos: nueva tarjeta «Saldo proyectado» junto a «Saldo en bancos», con el mismo cálculo del Tablero y de Saldo consolidado (bancos + facturas por cobrar + pedidos pendientes + contratos del mes).

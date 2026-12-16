@@ -1,5 +1,5 @@
 /** Control de versiones de la aplicación. Actualizar en cada entrega. */
-export const APP_VERSION = "2.3.0";
+export const APP_VERSION = "2.3.1";
 export const APP_FECHA_VERSION = "2026-12-16";
 export const APP_NOMBRE = "Aplix Cash Flow Insights";
 
@@ -12,6 +12,7 @@ export interface EntradaVersion {
 
 /** Historial de versiones mostrado en el pie del menú lateral. */
 export const HISTORIAL_VERSIONES: EntradaVersion[] = [
+  { version: "2.3.1", fecha: "2026-12-16", cambios: ["Proyección de gastos: la cobertura por mes aplica el disponible (solo bancos o bancos más ingresos proyectados) a los gastos mes a mes hasta agotarlo; la tarjeta de cobertura sigue el escenario elegido y el gráfico de ingresos y gastos usa una escala propia para el saldo. Solo web."] },
   { version: "2.3.0", fecha: "2026-12-16", cambios: ["Proyección de gastos: nueva tarjeta Saldo proyectado (bancos + facturas por cobrar + pedidos pendientes + contratos del mes, igual al Tablero) y selector de escenario «Solo bancos» / «Con ingresos proyectados», recordado por usuario; ajusta la tarjeta de posición, los gráficos y la tabla. Solo web."] },
   { version: "2.2.2", fecha: "2026-12-16", cambios: ["Proyección de gastos: el gráfico de rubros con mayor gasto se reemplaza por Cobertura de gastos por mes (ingresos como porcentaje de los gastos, con línea de 100 %); ambos gráficos ocupan la misma medida dentro de la tarjeta. Solo web."] },
   { version: "2.2.1", fecha: "2026-12-16", cambios: ["Los gráficos pasan del Tablero a Proyección de gastos: tarjeta contraíble bajo los indicadores con ingresos, gastos y posición acumulada por mes, y los cinco rubros con mayor gasto. Siguen el selector de meses y la moneda de la pantalla; el Tablero vuelve a su diseño anterior. Solo web."] },

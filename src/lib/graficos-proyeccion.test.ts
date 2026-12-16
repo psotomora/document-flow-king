@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { coberturaConSaldo, coberturaDeGastos, puntosProyeccion } from "./graficos-proyeccion";
+import { coberturaEnCascada, puntosProyeccion } from "./graficos-proyeccion";
 
 test("genera un punto por mes visible y deja sin proyección los meses transcurridos", () => {
     const puntos = puntosProyeccion(["2026-11", "2026-12"], [null, 500], [100, 200], [null, 1300]);
@@ -10,19 +10,19 @@ test("genera un punto por mes visible y deja sin proyección los meses transcurr
     ]);
   });
 
-test("calcula la cobertura como ingresos sobre gastos de cada mes", () => {
-    const puntos = puntosProyeccion(["2026-12", "2027-01", "2027-02"], [500, 150, 0], [200, 600, 100], [1300, 850, 750]);
-    assert.deepEqual(coberturaDeGastos(puntos).map((p) => p.cobertura), [250, 25, 0]);
-    assert.equal(coberturaDeGastos(puntos)[0]?.etiqueta, "Dic 2026");
-  });
+test("la cobertura aplica el disponible mes a mes hasta agotarlo", () => {
+  // Saldo inicial 1000 sin ingresos y gastos de 400: cubre dos meses, la mitad del tercero y nada del cuarto.
+  const puntos = puntosProyeccion(["2026-12", "2027-01", "2027-02", "2027-03"], [0, 0, 0, 0], [400, 400, 400, 400], [600, 200, -200, -600]);
+  assert.deepEqual(coberturaEnCascada(puntos).map((p) => p.cobertura), [100, 100, 50, 0]);
+});
+
+test("los ingresos de un mes posterior vuelven a cubrir solo lo que sobra tras el faltante", () => {
+  // Saldo 100; gastos 200 cada mes; el segundo mes ingresan 250: posición -100 y luego -50.
+  const puntos = puntosProyeccion(["2026-12", "2027-01"], [0, 250], [200, 200], [-100, -50]);
+  assert.deepEqual(coberturaEnCascada(puntos).map((p) => p.cobertura), [50, 75]);
+});
 
 test("deja sin cobertura los meses transcurridos y los que no tienen gastos", () => {
-    const puntos = puntosProyeccion(["2026-11", "2026-12"], [null, 500], [100, 0], [null, 1300]);
-    assert.deepEqual(coberturaDeGastos(puntos).map((p) => p.cobertura), [null, null]);
-  });
-
-test("en solo bancos la cobertura es el saldo inicial del mes sobre sus gastos", () => {
-  const puntos = puntosProyeccion(["2026-11", "2026-12", "2027-01", "2027-02"], [null, 0, 0, 0], [100, 400, 400, 400], [null, 600, 200, -200]);
-  assert.deepEqual(coberturaConSaldo(puntos, [null, 1000, 600, 200]).map((p) => p.cobertura), [null, 250, 150, 50]);
-  assert.equal(coberturaConSaldo(puntos, [null, -50, 0, 0])[1]?.cobertura, 0);
+  const puntos = puntosProyeccion(["2026-11", "2026-12"], [null, 500], [100, 0], [null, 1300]);
+  assert.deepEqual(coberturaEnCascada(puntos).map((p) => p.cobertura), [null, null]);
 });
