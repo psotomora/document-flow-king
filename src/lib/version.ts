@@ -1,5 +1,5 @@
 /** Control de versiones de la aplicación. Actualizar en cada entrega. */
-export const APP_VERSION = "2.2.0";
+export const APP_VERSION = "2.2.1";
 export const APP_FECHA_VERSION = "2026-12-16";
 export const APP_NOMBRE = "Aplix Cash Flow Insights";
 
@@ -12,6 +12,7 @@ export interface EntradaVersion {
 
 /** Historial de versiones mostrado en el pie del menú lateral. */
 export const HISTORIAL_VERSIONES: EntradaVersion[] = [
+  { version: "2.2.1", fecha: "2026-12-16", cambios: ["Los gráficos pasan del Tablero a Proyección de gastos: tarjeta contraíble bajo los indicadores con ingresos, gastos y posición acumulada por mes, y los cinco rubros con mayor gasto. Siguen el selector de meses y la moneda de la pantalla; el Tablero vuelve a su diseño anterior. Solo web."] },
   { version: "2.2.0", fecha: "2026-12-16", cambios: ["Tablero: nueva tarjeta «Movimiento del periodo» bajo los indicadores, con ingresos, erogaciones y flujo neto, y a la par facturado contra cobrado o los cinco clientes con más cobros. Sigue el selector de fechas, la moneda y la compañía; el periodo se recuerda por usuario. Solo web."] },
   { version: "2.1.7", fecha: "2026-12-16", cambios: ["Proyección de gastos: recordar por usuario el mes seleccionado al navegar y volver a ingresar; Hoy restaura la ventana móvil. Solo web, sin API, SQL ni agente."] },
   { version: "2.1.6", fecha: "2026-12-16", cambios: ["API 2.0.2: Súper Administradores pueden ingresar simultáneamente desde varios equipos con contraseña o Passkey; los demás usuarios conservan sesión única. Actualizar solo API; web opcional para mostrar historial, sin SQL ni agente."] },

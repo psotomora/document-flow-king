@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## 2.2.1 - 2026-12-16
+
+- Los gráficos se trasladan del Tablero a Proyección de gastos, en una tarjeta debajo de los indicadores que se contrae y expande con preferencia recordada por usuario. El Tablero vuelve a su diseño anterior.
+- Izquierda: ingresos, gastos y posición acumulada de cada mes visible. Derecha: los cinco rubros con mayor gasto y su porcentaje. Usan el selector de meses (◄ ► Hoy) y la moneda de la pantalla, con los mismos valores de las tablas.
+- Producción: solo aplicación web; sin cambios en API, SQL ni agente.
+
 ## 2.2.0 - 2026-12-16
 
 - Tablero: tarjeta «Movimiento del periodo» debajo de los indicadores, en dos columnas. Izquierda: ingresos, erogaciones y flujo neto por día, semana o mes según la amplitud del rango. Derecha: facturado contra cobrado o los cinco clientes con más cobros y su concentración.

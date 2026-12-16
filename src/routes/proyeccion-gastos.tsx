@@ -9,6 +9,7 @@ import {
   DialogoPlantillaGastos,
   DialogoRubroGasto,
 } from "@/components/proyeccion-gastos/DialogosGastos";
+import { GraficosProyeccion } from "@/components/proyeccion-gastos/GraficosProyeccion";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,6 +28,7 @@ import type { Moneda } from "@/data/tipos";
 import { useProyeccionGastos } from "@/hooks/use-proyeccion-gastos";
 import { calcularSaldosPorBanco, totalizarSaldos } from "@/lib/calculos";
 import { formatearMoneda, formatearNumero } from "@/lib/formato";
+import { puntosProyeccion, rubrosConMasGasto } from "@/lib/graficos-proyeccion";
 import { useFiltroGuardado } from "@/lib/preferencias";
 import { moverRubro, ordenarRubros, type OrdenRubros } from "@/lib/orden-rubros";
 import {
@@ -145,6 +147,7 @@ function PaginaProyeccionGastos() {
   const [orden, setOrden] = useFiltroGuardado<OrdenRubros>("proyeccionGastos", "ordenRubros", { modo: "manual", ids: [] });
   const [posicionContraida, setPosicionContraida] = useFiltroGuardado<boolean>("proyeccionGastos", "posicionContraida", false);
   const [gastosContraidos, setGastosContraidos] = useFiltroGuardado<boolean>("proyeccionGastos", "gastosContraidos", false);
+  const [graficosOcultos, setGraficosOcultos] = useFiltroGuardado<boolean>("proyeccionGastos", "graficosContraidos", false);
   const [arrastrado, setArrastrado] = useState<string | null>(null);
   const [destinoArrastre, setDestinoArrastre] = useState<string | null>(null);
   const [menuRubro, setMenuRubro] = useState<string | null>(null);
@@ -246,6 +249,9 @@ function PaginaProyeccionGastos() {
   const sinTipoCambio = !(tipoCambio > 0);
   // Saldo con que inicia cada mes en la capa «solo bancos».
   const inicioSoloBancos = enVentana(flujo.filas, (f) => f.saldoSoloBancos + f.gastos);
+  // Los gráficos leen los mismos meses y valores que las tablas.
+  const puntosGrafico = puntosProyeccion(meses, ingresosVentana.total, gastosMes, enVentana(flujo.filas, (f) => f.posicion));
+  const rubrosGrafico = rubrosConMasGasto(rubros, meses, moneda, tipoCambio);
   const hayEstimados = rubros.some((r) => meses.some((m) => estimados.has(claveEstimado(r.id, m))));
 
   const descargarPlantilla = async () => {
@@ -370,6 +376,15 @@ function PaginaProyeccionGastos() {
           tono={posicionFinal < 0 || flujo.primerMesNegativo ? "peligro" : "exito"}
         />
       </div>
+
+      <GraficosProyeccion
+        puntos={puntosGrafico}
+        rubros={rubrosGrafico}
+        moneda={moneda}
+        periodo={`${etiquetaMes(inicio)} – ${etiquetaMes(ultimoVisible)}`}
+        contraida={graficosOcultos}
+        onContraidaCambio={setGraficosOcultos}
+      />
 
       <section className="space-y-2" aria-labelledby="titulo-posicion">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
