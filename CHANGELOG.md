@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## 2.1.1 - 2026-12-16
+
+- Subir plantilla de gastos: selector amigable en español con icono, nombre del archivo seleccionado y opción de arrastrar y soltar. Se conserva la lectura e importación existente.
+- Producción: solo aplicación web; sin cambios en API, SQL ni agente.
+
 ## 2.1.0 - 2026-12-15
 
 - Proyección de gastos pasa a ser un flujo móvil. La ventana de 12 meses arranca en el mes en curso y rueda sola al cambiar de mes; los controles **Mes anterior**, **Mes siguiente** y **Hoy** permiten moverla (hasta 36 meses atrás y 48 adelante).

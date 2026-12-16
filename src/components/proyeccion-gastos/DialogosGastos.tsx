@@ -1,4 +1,5 @@
-import { useEffect, useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent } from "react";
+import { FileSpreadsheet, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -282,8 +283,10 @@ export function DialogoPlantillaGastos({
     setCompaniaId(companiaInicial);
   }, [abierto, companiaInicial]);
 
-  const leer = async (e: ChangeEvent<HTMLInputElement>) => {
-    const seleccionado = e.target.files?.[0];
+  const entradaArchivo = useRef<HTMLInputElement>(null);
+  const [arrastrando, setArrastrando] = useState(false);
+
+  const leer = async (seleccionado: File | undefined) => {
     if (!seleccionado) return;
     setArchivo(seleccionado.name);
     try {
@@ -328,8 +331,47 @@ export function DialogoPlantillaGastos({
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="plantilla-archivo">Archivo (.xlsx)</Label>
-            <Input id="plantilla-archivo" type="file" accept=".xlsx,.xls" onChange={(e) => void leer(e)} />
+            <Label htmlFor="plantilla-archivo">Archivo de Excel</Label>
+            <input
+              ref={entradaArchivo}
+              id="plantilla-archivo"
+              type="file"
+              accept=".xlsx,.xls"
+              className="sr-only"
+              onChange={(e) => {
+                void leer(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => entradaArchivo.current?.click()}
+              onDragOver={(e: DragEvent<HTMLButtonElement>) => {
+                e.preventDefault();
+                setArrastrando(true);
+              }}
+              onDragLeave={() => setArrastrando(false)}
+              onDrop={(e: DragEvent<HTMLButtonElement>) => {
+                e.preventDefault();
+                setArrastrando(false);
+                void leer(e.dataTransfer.files[0]);
+              }}
+              className={`flex w-full items-center gap-3 rounded-md border-2 border-dashed p-4 text-left transition-colors hover:border-primary hover:bg-primary/5 focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring ${
+                arrastrando ? "border-primary bg-primary/5" : "border-border"
+              }`}
+            >
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                {archivo ? <FileSpreadsheet className="size-5" /> : <Upload className="size-5" />}
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-medium">
+                  {archivo || "Seleccionar archivo de Excel"}
+                </span>
+                <span className="block text-xs text-muted-foreground">
+                  {archivo ? "Haga clic para elegir otro archivo" : "Haga clic aquí o arrastre el archivo (.xlsx o .xls)"}
+                </span>
+              </span>
+            </button>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             {companias.length > 1 ? (

@@ -1,6 +1,6 @@
 /** Control de versiones de la aplicación. Actualizar en cada entrega. */
-export const APP_VERSION = "2.1.0";
-export const APP_FECHA_VERSION = "2026-12-15";
+export const APP_VERSION = "2.1.1";
+export const APP_FECHA_VERSION = "2026-12-16";
 export const APP_NOMBRE = "Aplix Cash Flow Insights";
 
 
@@ -12,6 +12,7 @@ export interface EntradaVersion {
 
 /** Historial de versiones mostrado en el pie del menú lateral. */
 export const HISTORIAL_VERSIONES: EntradaVersion[] = [
+  { version: "2.1.1", fecha: "2026-12-16", cambios: ["Subir plantilla de gastos: selector de Excel en español, con nombre del archivo y opción de arrastrarlo. Solo web."] },
   { version: "2.1.0", fecha: "2026-12-15", cambios: [
     "Proyección de gastos como flujo móvil: la ventana de 12 meses rueda sola con el mes en curso y se puede mover con Mes anterior, Mes siguiente y Hoy. Al adelantarla, el saldo inicial es la posición proyectada desde hoy; los meses ya transcurridos muestran solo el presupuesto.",
     "Los meses que aún no tienen presupuesto repiten el último monto de cada rubro, en cursiva como estimados. Al subir la plantilla, las celdas vacías de un rubro se guardan en cero. Solo web.",
