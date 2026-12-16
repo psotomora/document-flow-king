@@ -78,3 +78,5 @@
 - [x] 2.1.2: orden alfabético/manual de gastos con puntos; 3 pruebas pasan y navegador verifica arrastre, opciones, totales intactos, orden al navegar y teléfono. Solo web; preferencias contra API real no comprobadas.
 
 - [x] 2.1.3: contraer/expandir ambas tablas con encabezados y saldos/totales visibles; navegador verifica independencia, importes intactos, restauración de detalle, persistencia al navegar y teléfono. Solo web; preferencias contra API real no comprobadas.
+
+- [x] API 2.0.1: corregida transacción en validación compartida de montos/edición/eliminación; 10 pruebas .NET pasan con Dapper real y doble ADO.NET estricto, incluyendo empresa ajena; API compila Release y 13 pruebas web pasan. Guardado real en SQL Server del usuario no disponible aquí.

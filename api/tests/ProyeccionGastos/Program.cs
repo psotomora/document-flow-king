@@ -37,3 +37,23 @@ Exigir(G.ValidarRubro("SUSCRIPCIONES (AZURE)", "USD") is null && G.ValidarRubro(
 var recurso = typeof(RegistrosEndpoints).Assembly.GetManifestResourceNames()
     .Contains("FlujoEfectivo.Api.Migraciones.33_proyeccion_gastos.sql");
 Exigir(recurso, "SQL 33 viaja incrustado en la DLL para aplicarse automáticamente al iniciar");
+
+// Invoca el mismo guard que usan ajuste de montos, edición y eliminación.
+var guard = typeof(G).GetMethod("Rubro", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+var ctx = new Microsoft.AspNetCore.Http.DefaultHttpContext
+{
+    User = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity([
+        new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.NameIdentifier, "3")], "Prueba")),
+};
+using var cn = new ConexionTransaccional();
+using var tx = cn.BeginTransaction();
+var propio = guard.Invoke(null, [cn, ctx, 15, tx]);
+Exigir(propio is not null && cn.Comandos == 5,
+    "El guard de rubros transmite la misma transacción a rubro, esquema, compañías y bancos");
+cn.CompaniaRubro = 99;
+Exigir(guard.Invoke(null, [cn, ctx, 15, tx]) is null,
+    "Un rubro de otra empresa sigue rechazado dentro de la transacción");
+tx.Commit();
+cn.CompaniaRubro = 7;
+Exigir(guard.Invoke(null, [cn, ctx, 15, null]) is not null,
+    "La consulta del rubro conserva compatibilidad sin transacción");

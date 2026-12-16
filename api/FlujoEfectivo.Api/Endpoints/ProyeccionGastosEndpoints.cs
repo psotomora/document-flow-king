@@ -89,7 +89,7 @@ public static class ProyeccionGastosEndpoints
         var fila = cn.QueryFirstOrDefault<FilaRubro>(
             "SELECT GastoRubroId, CompaniaId, Nombre, Moneda FROM flujo.GastoRubro WHERE GastoRubroId=@id", new { id }, tx);
         if (fila is null) return null;
-        var alcance = Saas.AlcanceUsuario(cn, ctx.User.UsuarioId());
+        var alcance = Saas.AlcanceUsuario(cn, ctx.User.UsuarioId(), tx);
         return alcance is null || alcance.Companias.Contains(fila.CompaniaId) ? fila : null;
     }
 

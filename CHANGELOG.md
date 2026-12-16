@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## 2.1.4 - 2026-12-16
+
+- API 2.0.1: la validación de empresa propaga la transacción activa a todas sus consultas al ajustar montos, editar o eliminar rubros. Conserva el aislamiento entre empresas y evita el error ExecuteScalar por transacción no asignada.
+- Producción: actualizar solo API; web 2.1.4 opcional para mostrar el historial. Sin scripts SQL nuevos ni cambios en el agente.
+
 ## 2.1.3 - 2026-12-16
 
 - Posición proyectada se puede contraer conservando Concepto, Saldo sin ingresos y Posición acumulada. Gastos por rubro conserva Rubro y Total de gastos al contraerse. Cada sección recuerda su preferencia por usuario de manera independiente; expandir restaura todo el detalle sin alterar cálculos ni montos.

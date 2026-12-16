@@ -1,5 +1,5 @@
 /** Control de versiones de la aplicación. Actualizar en cada entrega. */
-export const APP_VERSION = "2.1.3";
+export const APP_VERSION = "2.1.4";
 export const APP_FECHA_VERSION = "2026-12-16";
 export const APP_NOMBRE = "Aplix Cash Flow Insights";
 
@@ -12,6 +12,7 @@ export interface EntradaVersion {
 
 /** Historial de versiones mostrado en el pie del menú lateral. */
 export const HISTORIAL_VERSIONES: EntradaVersion[] = [
+  { version: "2.1.4", fecha: "2026-12-16", cambios: ["API 2.0.1: validación de empresa comparte la transacción al ajustar montos, editar o eliminar rubros, evitando el error ExecuteScalar. Actualizar API; web opcional para mostrar versión. Sin SQL ni agente."] },
   { version: "2.1.3", fecha: "2026-12-16", cambios: ["Proyección de gastos: contraer y expandir Posición proyectada y Gastos por rubro, conservando encabezados y saldos/totales; preferencias independientes por usuario. Solo web."] },
   { version: "2.1.2", fecha: "2026-12-16", cambios: ["Gastos por rubro: orden alfabético o manual con puntos para arrastrar y opciones de movimiento; recordado por usuario. Solo web."] },
   { version: "2.1.1", fecha: "2026-12-16", cambios: ["Subir plantilla de gastos: selector de Excel en español, con nombre del archivo y opción de arrastrarlo. Solo web."] },

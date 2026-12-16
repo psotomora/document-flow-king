@@ -4,3 +4,4 @@
 - Passkey counters (uint SignCount) go to SQL through PasskeyEndpoints.ContadorSql as long, and only FIDO2 verification is wrapped in the generic catch (logged with trace id). Why: SqlClient rejects UInt32 and a blanket catch hid that as 'No se pudo verificar la llave'.
 - Migration scripts that add a column and then reference it in the same batch use sp_executesql for the dependent statements. Why: SQL Server compiles the whole batch first and fails with Msg 207.
 - Expense budgets live per company in flujo.GastoRubro/GastoMensual (Periodo = first day of month) behind ProyeccionGastosEndpoints, outside /api/estado; id-based routes re-check the tenant scope. Why: the /api group filter only inspects DTO company fields.
+- Tenant scope checks inside a local transaction must pass that transaction through AlcanceUsuario, AislamientoListo and Listo to every Dapper command. Why: SqlClient rejects commands without the pending transaction, including schema probes.

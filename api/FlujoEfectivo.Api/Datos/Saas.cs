@@ -20,9 +20,9 @@ public static class Saas
     }
 
     /// <summary>True cuando ya se ejecutó 23_saas_multi_inquilino.sql.</summary>
-    public static bool Listo(IDbConnection cn) =>
+    public static bool Listo(IDbConnection cn, IDbTransaction? tx = null) =>
         cn.ExecuteScalar<int>(
-            "SELECT CASE WHEN COL_LENGTH('flujo.Usuario','InquilinoId') IS NOT NULL AND COL_LENGTH('flujo.Usuario','SuperAdministrador') IS NOT NULL AND COL_LENGTH('flujo.Inquilino','MaxUsuarios') IS NOT NULL THEN 1 ELSE 0 END") == 1;
+            "SELECT CASE WHEN COL_LENGTH('flujo.Usuario','InquilinoId') IS NOT NULL AND COL_LENGTH('flujo.Usuario','SuperAdministrador') IS NOT NULL AND COL_LENGTH('flujo.Inquilino','MaxUsuarios') IS NOT NULL THEN 1 ELSE 0 END", transaction: tx) == 1;
 
     /// <summary>Contexto del usuario; null si el script aún no se ejecutó (todo opera como principal).</summary>
     public static ContextoUsuario? Contexto(IDbConnection cn, int usuarioId)
@@ -128,27 +128,27 @@ public static class Saas
     public sealed record Alcance(HashSet<int> Companias, HashSet<int> Bancos);
 
     /// <summary>True cuando ya se ejecutó 24_aislamiento_datos_inquilino.sql.</summary>
-    public static bool AislamientoListo(IDbConnection cn) =>
-        Listo(cn) && cn.ExecuteScalar<int>(
-            "SELECT CASE WHEN COL_LENGTH('flujo.Compania','InquilinoId') IS NOT NULL THEN 1 ELSE 0 END") == 1;
+    public static bool AislamientoListo(IDbConnection cn, IDbTransaction? tx = null) =>
+        Listo(cn, tx) && cn.ExecuteScalar<int>(
+            "SELECT CASE WHEN COL_LENGTH('flujo.Compania','InquilinoId') IS NOT NULL THEN 1 ELSE 0 END", transaction: tx) == 1;
 
     /// <summary>Compañías y bancos de la empresa del usuario; null si el script 24 no se ha ejecutado.</summary>
-    public static Alcance? AlcanceUsuario(IDbConnection cn, int usuarioId)
+    public static Alcance? AlcanceUsuario(IDbConnection cn, int usuarioId, IDbTransaction? tx = null)
     {
-        if (!AislamientoListo(cn)) return null;
+        if (!AislamientoListo(cn, tx)) return null;
         var companias = cn.Query<int>(
             """
             SELECT c.CompaniaId FROM flujo.Compania c
             INNER JOIN flujo.Usuario u ON u.InquilinoId = c.InquilinoId
             WHERE u.UsuarioId = @usuarioId
-            """, new { usuarioId }).ToHashSet();
+            """, new { usuarioId }, tx).ToHashSet();
         var bancos = cn.Query<int>(
             """
             SELECT b.CuentaBancariaId FROM flujo.CuentaBancaria b
             INNER JOIN flujo.Compania c ON c.CompaniaId = b.CompaniaId
             INNER JOIN flujo.Usuario u ON u.InquilinoId = c.InquilinoId
             WHERE u.UsuarioId = @usuarioId
-            """, new { usuarioId }).ToHashSet();
+            """, new { usuarioId }, tx).ToHashSet();
         return new Alcance(companias, bancos);
     }
 
