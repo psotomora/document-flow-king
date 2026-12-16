@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Download, Pencil, Plus, Trash2, TriangleAlert, Upload } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, GripVertical, Pencil, Plus, Trash2, TriangleAlert, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { EncabezadoPagina } from "@/components/comunes/EncabezadoPagina";
 import { TarjetaIndicador } from "@/components/comunes/TarjetaIndicador";
@@ -20,6 +20,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { filtrarPorCompania, useApp } from "@/contexto/AppContexto";
 import type { Moneda } from "@/data/tipos";
@@ -27,6 +28,7 @@ import { useProyeccionGastos } from "@/hooks/use-proyeccion-gastos";
 import { calcularSaldosPorBanco, totalizarSaldos } from "@/lib/calculos";
 import { formatearMoneda, formatearNumero } from "@/lib/formato";
 import { useFiltroGuardado } from "@/lib/preferencias";
+import { moverRubro, ordenarRubros, type OrdenRubros } from "@/lib/orden-rubros";
 import {
   MAX_MESES_ADELANTE,
   MAX_MESES_ATRAS,
@@ -139,6 +141,10 @@ function PaginaProyeccionGastos() {
   const { desde } = Route.useSearch();
   const [monedaGuardada, setMoneda] = useFiltroGuardado<string>("proyeccionGastos", "moneda", "USD");
   const moneda: Moneda = monedaGuardada === "CRC" ? "CRC" : "USD";
+  const [orden, setOrden] = useFiltroGuardado<OrdenRubros>("proyeccionGastos", "ordenRubros", { modo: "manual", ids: [] });
+  const [arrastrado, setArrastrado] = useState<string | null>(null);
+  const [destinoArrastre, setDestinoArrastre] = useState<string | null>(null);
+  const [menuRubro, setMenuRubro] = useState<string | null>(null);
   const puedeAjustar = esAdministrador || (puedeEditar && usuario.editarProyeccionGastos === true);
 
   const [celdaEditada, setCeldaEditada] = useState<{ rubro: RubroGasto; periodo: string } | null>(null);
@@ -153,11 +159,17 @@ function PaginaProyeccionGastos() {
   const mesesCalculo = useMemo(() => mesesDeCalculo(mesActual, meses), [mesActual, meses]);
   const { rubros, estimados } = useMemo(
     () =>
-      completarMesesNuevos(filtrarPorCompania(gastos.rubros, companiaActiva), [
+      completarMesesNuevos(ordenarRubros(filtrarPorCompania(gastos.rubros, companiaActiva), orden), [
         ...new Set([...meses, ...mesesCalculo]),
       ]),
-    [gastos.rubros, companiaActiva, meses, mesesCalculo],
+    [gastos.rubros, companiaActiva, meses, mesesCalculo, orden],
   );
+  const cambiarPosicion = (origen: string, destino: string) => {
+    const ids = ordenarRubros(gastos.rubros, orden).map((r) => r.id);
+    setOrden({ modo: "manual", ids: moverRubro(ids, origen, destino) });
+    setArrastrado(null);
+    setDestinoArrastre(null);
+  };
   const moverVentana = (destino: string | null) =>
     void navigate({
       to: ".",
@@ -417,6 +429,12 @@ function PaginaProyeccionGastos() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <Tabs value={orden.modo} onValueChange={(modo) => setOrden({ ...orden, modo: modo === "alfabetico" ? "alfabetico" : "manual" })}>
+              <TabsList aria-label="Orden de los rubros">
+                <TabsTrigger value="alfabetico">Alfabético A–Z</TabsTrigger>
+                <TabsTrigger value="manual">Manual</TabsTrigger>
+              </TabsList>
+            </Tabs>
             <Button variant="outline" size="sm" className="gap-1.5" onClick={() => void descargarPlantilla()}>
               <Download className="size-4" /> Descargar plantilla
             </Button>
@@ -446,12 +464,39 @@ function PaginaProyeccionGastos() {
               </tr>
             </thead>
             <tbody>
-              {rubros.map((r) => {
+              {rubros.map((r, indiceRubro) => {
                 const valores = meses.map((m) => convertirMoneda(r.montos[m] ?? 0, r.moneda, moneda, tipoCambio));
                 return (
-                  <tr key={r.id} className="border-b border-border last:border-0">
+                  <tr key={r.id}
+                    className={cn("border-b border-border last:border-0", arrastrado === r.id && "opacity-50", destinoArrastre === r.id && "outline-2 outline-primary")}
+                    onDragOver={(e) => { if (arrastrado && orden.modo === "manual") { e.preventDefault(); e.dataTransfer.dropEffect = "move"; setDestinoArrastre(r.id); } }}
+                    onDrop={(e) => { e.preventDefault(); if (arrastrado) cambiarPosicion(arrastrado, r.id); }}
+                  >
                     <th scope="row" className={cn(fija, "bg-card font-normal")}>
                       <div className="flex min-w-48 items-center justify-between gap-2">
+                        <DropdownMenu open={menuRubro === r.id} onOpenChange={(abierto) => setMenuRubro(abierto ? r.id : null)}>
+                          <DropdownMenuTrigger asChild>
+                            <span className="inline-flex shrink-0">
+                            <Button variant="ghost" size="icon" className="size-7 shrink-0 cursor-grab active:cursor-grabbing"
+                              aria-label={`Ordenar rubro ${r.nombre}`}
+                              aria-haspopup="menu" aria-expanded={menuRubro === r.id}
+                              onPointerDown={(e) => e.stopPropagation()}
+                              onClick={() => setMenuRubro(menuRubro === r.id ? null : r.id)}
+                              title={orden.modo === "manual" ? "Arrastre para ordenar o pulse para ver opciones" : "Pulse para mover este rubro manualmente"}
+                              draggable={orden.modo === "manual"}
+                              onDragStart={(e) => { e.dataTransfer.setData("text/plain", r.id); e.dataTransfer.effectAllowed = "move"; setArrastrado(r.id); }}
+                              onDragEnd={() => { setArrastrado(null); setDestinoArrastre(null); }}>
+                              <GripVertical className="size-4" />
+                            </Button>
+                            </span>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="start">
+                            <DropdownMenuItem disabled={indiceRubro === 0} onSelect={() => { const anterior = rubros[indiceRubro - 1]; if (anterior) cambiarPosicion(r.id, anterior.id); }}>Mover arriba</DropdownMenuItem>
+                            <DropdownMenuItem disabled={indiceRubro === rubros.length - 1} onSelect={() => { const siguiente = rubros[indiceRubro + 1]; if (siguiente) cambiarPosicion(r.id, siguiente.id); }}>Mover abajo</DropdownMenuItem>
+                            <DropdownMenuItem disabled={indiceRubro === 0} onSelect={() => { const primero = rubros[0]; if (primero) cambiarPosicion(r.id, primero.id); }}>Mover al inicio</DropdownMenuItem>
+                            <DropdownMenuItem disabled={indiceRubro === rubros.length - 1} onSelect={() => { const ultimo = rubros[rubros.length - 1]; if (ultimo) cambiarPosicion(r.id, ultimo.id); }}>Mover al final</DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                         <span>
                           {variasCompanias ? (
                             <span className="mr-1.5 rounded border border-border px-1 font-mono text-[10px] text-muted-foreground">
@@ -548,6 +593,7 @@ function PaginaProyeccionGastos() {
             ) : null}
           </table>
         </div>
+        <p className="text-xs text-muted-foreground">El orden se recuerda por usuario. En modo Manual, arrastre los puntos junto al rubro o púlselos para moverlo.</p>
         {hayEstimados ? (
           <p className="text-xs text-muted-foreground" data-testid="nota-estimados">
             Los montos en cursiva son estimados: el mes aún no tiene presupuesto y repite el último monto del rubro

@@ -74,3 +74,5 @@
 - [ ] Fase 5 paso 2: acotar todos los datos por empresa y habilitar el ingreso de empresas nuevas
 - [x] 1.38.97: Passkeys como CRM, tarjeta Seguridad con activación solo para administradores y Súper Administradores; registro/eliminación por usuario, ingreso sin contraseña, sesión única conservada, SQL 31 y aplicación automática protegida de migraciones al iniciar la API. API 1.38.89 compilada y empaquetada; 173 pruebas web, 13 pruebas .NET, 3 regresiones de recuperación y validación FIDO2 real con autenticador virtual pasan; permiso de Consulta y móvil comprobados.
 - [ ] 1.38.97: comprobar la aplicación real de SQL 31 y una llave física en producción — bloqueado porque este entorno no tiene SQL Server ni el dispositivo/dominio de producción; se validó criptografía FIDO2 real con respuestas de autenticador virtual.
+
+- [x] 2.1.2: orden alfabético/manual de gastos con puntos; 3 pruebas pasan y navegador verifica arrastre, opciones, totales intactos, orden al navegar y teléfono. Solo web; preferencias contra API real no comprobadas.

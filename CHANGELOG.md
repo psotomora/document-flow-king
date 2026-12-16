@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## 2.1.2 - 2026-12-16
+
+- Gastos por rubro: orden alfabético A–Z o manual mediante puntos junto a cada nombre; arrastre y opciones para mover arriba, abajo, al inicio o al final, también con teclado y teléfono. Orden recordado por usuario, sin modificar montos.
+- Producción: solo aplicación web; sin cambios en API, SQL ni agente.
+
 ## 2.1.1 - 2026-12-16
 
 - Subir plantilla de gastos: selector amigable en español con icono, nombre del archivo seleccionado y opción de arrastrar y soltar. Se conserva la lectura e importación existente.
