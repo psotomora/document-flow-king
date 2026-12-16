@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Download, GripVertical, Pencil, Plus, Trash2, TriangleAlert, Upload } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Download, GripVertical, Pencil, Plus, Trash2, TriangleAlert, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { EncabezadoPagina } from "@/components/comunes/EncabezadoPagina";
 import { TarjetaIndicador } from "@/components/comunes/TarjetaIndicador";
@@ -142,6 +142,8 @@ function PaginaProyeccionGastos() {
   const [monedaGuardada, setMoneda] = useFiltroGuardado<string>("proyeccionGastos", "moneda", "USD");
   const moneda: Moneda = monedaGuardada === "CRC" ? "CRC" : "USD";
   const [orden, setOrden] = useFiltroGuardado<OrdenRubros>("proyeccionGastos", "ordenRubros", { modo: "manual", ids: [] });
+  const [posicionContraida, setPosicionContraida] = useFiltroGuardado<boolean>("proyeccionGastos", "posicionContraida", false);
+  const [gastosContraidos, setGastosContraidos] = useFiltroGuardado<boolean>("proyeccionGastos", "gastosContraidos", false);
   const [arrastrado, setArrastrado] = useState<string | null>(null);
   const [destinoArrastre, setDestinoArrastre] = useState<string | null>(null);
   const [menuRubro, setMenuRubro] = useState<string | null>(null);
@@ -368,16 +370,24 @@ function PaginaProyeccionGastos() {
 
       <section className="space-y-2" aria-labelledby="titulo-posicion">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div className="flex items-center gap-2">
           <h2 id="titulo-posicion" className="text-base font-semibold">
             Posición proyectada
           </h2>
+          <Button variant="ghost" size="icon" className="size-8 shrink-0"
+            aria-label={`${posicionContraida ? "Expandir" : "Contraer"} Posición proyectada`}
+            aria-expanded={!posicionContraida} aria-controls="tabla-posicion"
+            onClick={() => setPosicionContraida((anterior) => !anterior)}>
+            {posicionContraida ? <ChevronDown className="size-4" /> : <ChevronUp className="size-4" />}
+          </Button>
+          </div>
           <p className="text-xs text-muted-foreground">
             Montos en {moneda}. El mes en curso incluye lo vencido.
             {hayMesesPasados ? " Los meses ya transcurridos no se proyectan." : ""}
           </p>
         </div>
         <div className="overflow-x-auto rounded-lg border border-border bg-card">
-          <table className="w-full border-collapse" data-testid="grid-posicion">
+          <table id="tabla-posicion" className="w-full border-collapse" data-testid="grid-posicion">
             <thead>
               <tr className="border-b border-border bg-muted/50">
                 <th scope="col" className={cn(fija, "bg-muted py-2 font-medium")}>
@@ -390,6 +400,7 @@ function PaginaProyeccionGastos() {
               </tr>
             </thead>
             <tbody>
+              {!posicionContraida ? <>
               <tr className="border-b border-border">
                 <th colSpan={meses.length + 2} scope="colgroup" className="bg-card px-3 pt-3 pb-1 text-left text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
                   1. Solo con el saldo en bancos
@@ -397,7 +408,9 @@ function PaginaProyeccionGastos() {
               </tr>
               <FilaPosicion etiqueta="Saldo inicial en bancos" valores={inicioSoloBancos} />
               <FilaPosicion etiqueta="Gastos proyectados" valores={gastosProyectados} total={totalGastosProyectados} />
+              </> : null}
               <FilaPosicion etiqueta="Saldo sin ingresos" valores={enVentana(flujo.filas, (f) => f.saldoSoloBancos)} variante="saldo" />
+              {!posicionContraida ? <>
               <tr className="border-b border-border">
                 <th colSpan={meses.length + 2} scope="colgroup" className="bg-card px-3 pt-4 pb-1 text-left text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
                   2. Con los ingresos proyectados
@@ -409,6 +422,7 @@ function PaginaProyeccionGastos() {
               <FilaPosicion etiqueta="Ingresos proyectados" valores={ingresosVentana.total} total={totalIngresos} />
               <FilaPosicion etiqueta="Gastos proyectados" valores={gastosProyectados} total={totalGastosProyectados} />
               <FilaPosicion etiqueta="Neto del mes" valores={enVentana(flujo.filas, (f) => f.neto)} total={totalIngresos + totalGastosProyectados} />
+              </> : null}
               <FilaPosicion etiqueta="Posición acumulada" valores={enVentana(flujo.filas, (f) => f.posicion)} variante="saldo" />
             </tbody>
           </table>
@@ -418,9 +432,17 @@ function PaginaProyeccionGastos() {
       <section className="space-y-2" aria-labelledby="titulo-gastos">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
+            <div className="flex items-center gap-2">
             <h2 id="titulo-gastos" className="text-base font-semibold">
               Gastos por rubro
             </h2>
+            <Button variant="ghost" size="icon" className="size-8 shrink-0"
+              aria-label={`${gastosContraidos ? "Expandir" : "Contraer"} Gastos por rubro`}
+              aria-expanded={!gastosContraidos} aria-controls="tabla-gastos"
+              onClick={() => setGastosContraidos((anterior) => !anterior)}>
+              {gastosContraidos ? <ChevronDown className="size-4" /> : <ChevronUp className="size-4" />}
+            </Button>
+            </div>
             <p className="text-xs text-muted-foreground">
               Montos en {moneda}.{" "}
               {puedeAjustar
@@ -451,11 +473,11 @@ function PaginaProyeccionGastos() {
           </div>
         </div>
         <div className="overflow-x-auto rounded-lg border border-border bg-card">
-          <table className="w-full border-collapse" data-testid="grid-gastos">
+          <table id="tabla-gastos" className="w-full border-collapse" data-testid="grid-gastos">
             <thead>
               <tr className="border-b border-border bg-muted/50">
                 <th scope="col" className={cn(fija, "bg-muted py-2 font-medium")}>
-                  Rubro
+                  <span className="block min-w-48">Rubro</span>
                 </th>
                 {columnasMes}
                 <th scope="col" className="border-l border-border px-2.5 py-2 text-right text-xs font-medium">
@@ -463,7 +485,7 @@ function PaginaProyeccionGastos() {
                 </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody hidden={gastosContraidos}>
               {rubros.map((r, indiceRubro) => {
                 const valores = meses.map((m) => convertirMoneda(r.montos[m] ?? 0, r.moneda, moneda, tipoCambio));
                 return (
@@ -576,11 +598,10 @@ function PaginaProyeccionGastos() {
                 </tr>
               ) : null}
             </tbody>
-            {rubros.length ? (
               <tfoot>
                 <tr className="border-t border-border bg-muted font-medium">
                   <th scope="row" className={cn(fija, "bg-muted font-semibold")}>
-                    Total de gastos
+                    <span className="block min-w-48">Total de gastos</span>
                   </th>
                   {gastosMes.map((g, i) => (
                     <td key={i} className={cn(celda, "font-semibold")}>
@@ -590,11 +611,10 @@ function PaginaProyeccionGastos() {
                   <td className={cn(celda, "border-l border-border font-semibold")}>{formatearNumero(totalGastos)}</td>
                 </tr>
               </tfoot>
-            ) : null}
           </table>
         </div>
-        <p className="text-xs text-muted-foreground">El orden se recuerda por usuario. En modo Manual, arrastre los puntos junto al rubro o púlselos para moverlo.</p>
-        {hayEstimados ? (
+        {!gastosContraidos ? <p className="text-xs text-muted-foreground">El orden se recuerda por usuario. En modo Manual, arrastre los puntos junto al rubro o púlselos para moverlo.</p> : null}
+        {hayEstimados && !gastosContraidos ? (
           <p className="text-xs text-muted-foreground" data-testid="nota-estimados">
             Los montos en cursiva son estimados: el mes aún no tiene presupuesto y repite el último monto del rubro
             hasta que se ajuste o se suba una plantilla que lo incluya.

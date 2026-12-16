@@ -76,3 +76,5 @@
 - [ ] 1.38.97: comprobar la aplicación real de SQL 31 y una llave física en producción — bloqueado porque este entorno no tiene SQL Server ni el dispositivo/dominio de producción; se validó criptografía FIDO2 real con respuestas de autenticador virtual.
 
 - [x] 2.1.2: orden alfabético/manual de gastos con puntos; 3 pruebas pasan y navegador verifica arrastre, opciones, totales intactos, orden al navegar y teléfono. Solo web; preferencias contra API real no comprobadas.
+
+- [x] 2.1.3: contraer/expandir ambas tablas con encabezados y saldos/totales visibles; navegador verifica independencia, importes intactos, restauración de detalle, persistencia al navegar y teléfono. Solo web; preferencias contra API real no comprobadas.

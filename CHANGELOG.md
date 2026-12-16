@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## 2.1.3 - 2026-12-16
+
+- Posición proyectada se puede contraer conservando Concepto, Saldo sin ingresos y Posición acumulada. Gastos por rubro conserva Rubro y Total de gastos al contraerse. Cada sección recuerda su preferencia por usuario de manera independiente; expandir restaura todo el detalle sin alterar cálculos ni montos.
+- Producción: solo aplicación web; sin cambios en API, SQL ni agente.
+
 ## 2.1.2 - 2026-12-16
 
 - Gastos por rubro: orden alfabético A–Z o manual mediante puntos junto a cada nombre; arrastre y opciones para mover arriba, abajo, al inicio o al final, también con teclado y teléfono. Orden recordado por usuario, sin modificar montos.
