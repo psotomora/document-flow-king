@@ -61,7 +61,7 @@ public static class MarcasPagoCashFlow
             "SELECT ErogacionId FROM flujo.DocumentoPagarMarca WITH (UPDLOCK, HOLDLOCK) WHERE CompaniaId=@c AND UPPER(Proveedor)=UPPER(@p) AND UPPER(Tipo)=UPPER(@t) AND UPPER(Numero)=UPPER(@n)",
             new { c = int.Parse(m.CompaniaId), p = m.Proveedor.Trim(), t = m.Tipo.Trim(), n = m.Numero.Trim() }, tx);
 
-    public static void Marcar(IDbConnection cn, MarcaPagoDocumento m, string usuario, int erogacionId, IDbTransaction tx)
+    public static void Marcar(IDbConnection cn, MarcaPagoDocumento m, string usuario, int? erogacionId, IDbTransaction tx)
     {
         Quitar(cn, m, tx);
         cn.Execute(

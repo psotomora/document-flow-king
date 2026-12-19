@@ -551,13 +551,14 @@ public static class RegistrosEndpoints
             using var cn = db.Abrir();
             if (!MarcasPagoCashFlow.Disponible(cn) || !MarcasPagoCashFlow.ErogacionDisponible(cn))
                 return Results.BadRequest(new { mensaje = "Ejecute los scripts SQL 27 y 30 para registrar el pago con su erogación." });
-            if (!int.TryParse(m.CompaniaId, out var compania) || !int.TryParse(m.BancoId, out var banco)
-                || string.IsNullOrWhiteSpace(m.NumeroTransferencia) || m.NumeroTransferencia.Trim().Length > 40
+            var banco = 0;
+            if (!int.TryParse(m.CompaniaId, out var compania) || (!m.SoloEstado && (!int.TryParse(m.BancoId, out banco)
+                || string.IsNullOrWhiteSpace(m.NumeroTransferencia) || m.NumeroTransferencia.Trim().Length > 40))
                 || m.Monto is null or <= 0 || m.Moneda is not ("USD" or "CRC") || !DateTime.TryParse(m.FechaPago, out var fecha))
                 return Results.BadRequest(new { mensaje = "Indique cuenta bancaria, transferencia, fecha y monto válidos." });
             var alcance = Saas.AlcanceUsuario(cn, ctx.User.UsuarioId());
-            if (alcance is not null && (!alcance.Companias.Contains(compania) || !alcance.Bancos.Contains(banco))) return SinPermiso();
-            if (cn.ExecuteScalar<int>("SELECT COUNT(*) FROM flujo.CuentaBancaria WHERE CuentaBancariaId=@banco AND CompaniaId=@compania AND Activo=1", new { banco, compania }) != 1)
+            if (alcance is not null && (!alcance.Companias.Contains(compania) || (!m.SoloEstado && !alcance.Bancos.Contains(banco)))) return SinPermiso();
+            if (!m.SoloEstado && cn.ExecuteScalar<int>("SELECT COUNT(*) FROM flujo.CuentaBancaria WHERE CuentaBancariaId=@banco AND CompaniaId=@compania AND Activo=1", new { banco, compania }) != 1)
                 return Results.BadRequest(new { mensaje = "La cuenta debe estar activa y pertenecer a la compañía del documento." });
             // Validar el documento en la fuente, no aceptar el saldo ni la identidad enviados por el navegador.
             DocumentoPorPagarDto? documento;
@@ -584,12 +585,24 @@ public static class RegistrosEndpoints
             // Bloqueo por compañía serializa doble clic y solicitudes simultáneas, incluso sin marca previa.
             cn.ExecuteScalar<int>("SELECT CompaniaId FROM flujo.Compania WITH (UPDLOCK, HOLDLOCK) WHERE CompaniaId=@compania", new { compania }, tx);
             var vinculada = MarcasPagoCashFlow.Vinculada(cn, m, tx);
+            if (m.SoloEstado)
+            {
+                if (vinculada is not null)
+                    return Results.BadRequest(new { mensaje = "El documento tiene una erogación vinculada. Use Pago del documento para modificarla o revertirla." });
+                if (documento.Proveedor.Length > 150)
+                    return Results.BadRequest(new { mensaje = "El proveedor admite 150 caracteres." });
+                MarcasPagoCashFlow.Marcar(cn, m with { Nota = null }, ctx.User.NombreUsuario(), null, tx);
+                Db.Auditar(cn, ctx.User.UsuarioId(), ctx.User.NombreUsuario(), "Documentos por pagar",
+                    documento.Numero, "Modificación", valorNuevo: "Pagado (Cash Flow), sin erogación", tx: tx);
+                tx.Commit();
+                return Results.Ok(new { mensaje = "Estado actualizado sin registrar erogación." });
+            }
             if (vinculada is not null && cn.ExecuteScalar<decimal>("SELECT Monto FROM flujo.Erogacion WHERE ErogacionId=@vinculada", new { vinculada }, tx) != documento.Saldo)
                 return Results.BadRequest(new { mensaje = "El saldo de origen cambió después del pago. Revise el registro antes de editarlo." });
             if (documento.Proveedor.Length > 150 || (m.Nota?.Length ?? 0) > 500)
                 return Results.BadRequest(new { mensaje = "El proveedor admite 150 caracteres y la nota 500." });
             if (vinculada is not null && !ctx.User.EsAdministrador() && !cn.ExecuteScalar<bool>("SELECT ISNULL(EditarErogaciones,0) FROM flujo.Usuario WHERE UsuarioId=@id", new { id = ctx.User.UsuarioId() }, tx)) return SinPermiso();
-            var referencia = m.NumeroTransferencia.Trim();
+            var referencia = m.NumeroTransferencia!.Trim();
             if (cn.ExecuteScalar<int>("SELECT COUNT(*) FROM flujo.Erogacion WITH (UPDLOCK, HOLDLOCK) WHERE CompaniaId=@compania AND NumeroTransferencia=@referencia AND (@vinculada IS NULL OR ErogacionId<>@vinculada)", new { compania, referencia, vinculada }, tx) > 0)
                 return Results.BadRequest(new { mensaje = "La transferencia ya existe. Use una referencia distinta o agregue un sufijo." });
             var proveedor = Db.ObtenerProveedor(cn, documento.Proveedor, tx);
@@ -613,9 +626,12 @@ public static class RegistrosEndpoints
             if (!ctx.User.PuedeEditar()) return SinPermiso();
             using var cn = db.Abrir();
             if (!MarcasPagoCashFlow.Disponible(cn)) return Results.Ok(new { mensaje = "Sin marcas." });
+            var tieneErogacion = MarcasPagoCashFlow.ErogacionDisponible(cn);
             using var tx = cn.BeginTransaction();
             cn.ExecuteScalar<int>("SELECT CompaniaId FROM flujo.Compania WITH (UPDLOCK, HOLDLOCK) WHERE CompaniaId=@id", new { id = Id(m.CompaniaId) }, tx);
-            var vinculada = MarcasPagoCashFlow.ErogacionDisponible(cn) ? MarcasPagoCashFlow.Vinculada(cn, m, tx) : null;
+            var vinculada = tieneErogacion ? MarcasPagoCashFlow.Vinculada(cn, m, tx) : null;
+            if (m.SoloEstado && vinculada is not null)
+                return Results.BadRequest(new { mensaje = "El documento tiene una erogación vinculada. Use Pago del documento para revertirla." });
             if (vinculada is not null && !ctx.User.EsAdministrador()) return SoloAdministrador();
             MarcasPagoCashFlow.Quitar(cn, m, tx);
             if (vinculada is not null)

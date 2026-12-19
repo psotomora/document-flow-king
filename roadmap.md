@@ -87,3 +87,6 @@
 - [x] 2.1.3: contraer/expandir ambas tablas con encabezados y saldos/totales visibles; navegador verifica independencia, importes intactos, restauración de detalle, persistencia al navegar y teléfono. Solo web; preferencias contra API real no comprobadas.
 
 - [x] API 2.0.1: corregida transacción en validación compartida de montos/edición/eliminación; 10 pruebas .NET pasan con Dapper real y doble ADO.NET estricto, incluyendo empresa ajena; API compila Release y 13 pruebas web pasan. Guardado real en SQL Server del usuario no disponible aquí.
+
+- [x] 2.3.6 / API 2.0.6: interruptor de pagado sin erogación; conserva Marcar pagado, restaura saldo al quitar marca y protege erogaciones vinculadas. API compila sin advertencias; pruebas aisladas de marcas y navegador en demostración pasan.
+- [ ] 2.3.6: comprobar guardado en SQL Server productivo tras desplegar web y API; no se dispone de conexión al servidor del usuario.

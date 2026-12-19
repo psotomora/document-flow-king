@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
 import {
   Dialog,
   DialogContent,
@@ -301,6 +302,7 @@ function PaginaDocumentosPorPagar() {
                   {formatearMoneda(d.saldo, d.moneda)}
                 </TableCell>
                 <TableCell className="whitespace-nowrap">
+                  <InterruptorEstadoPago documento={d} editable={puedeEditar} />
                   <CeldaPagoCashFlow
                     documento={d}
                     editable={puedeEditar}
@@ -353,6 +355,30 @@ function PaginaDocumentosPorPagar() {
       {enEdicion ? (
         <DialogoDocumento abierto documento={enEdicion} onCerrar={() => setEnEdicion(null)} />
       ) : null}
+    </div>
+  );
+}
+
+function InterruptorEstadoPago({ documento: d, editable }: { documento: DocumentoPorPagar; editable: boolean }) {
+  const { hoy, marcarPagoDocumento, quitarPagoDocumento } = useApp();
+  const [guardando, setGuardando] = useState(false);
+  if (!editable || !puedeMarcarPagado(d)) return null;
+  const vinculado = Boolean(d.erogacionPagoId);
+  return (
+    <div className="mb-1.5 flex items-center gap-2" title={vinculado ? "Este pago tiene una erogación. Modifíquelo desde Pago del documento." : "Cambia el estado solo en Cash Flow, sin registrar movimientos bancarios."}>
+      <Switch
+        aria-label={`Estado pagado sin movimiento: ${d.tipo} ${d.numero}`}
+        checked={d.pagadoCashFlow === true}
+        disabled={guardando || vinculado}
+        onCheckedChange={async (pagado) => {
+          setGuardando(true);
+          try {
+            const ok = pagado ? await marcarPagoDocumento(d.id, hoy, null) : await quitarPagoDocumento(d.id, true);
+            if (ok) toast.success(pagado ? "Documento marcado como pagado, sin movimiento bancario" : "Documento pendiente nuevamente");
+          } finally { setGuardando(false); }
+        }}
+      />
+      <span className="text-xs text-muted-foreground">{vinculado ? "Pagado con erogación" : "Pagado sin movimiento"}</span>
     </div>
   );
 }

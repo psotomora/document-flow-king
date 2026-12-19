@@ -1,4 +1,4 @@
-import { marcarPagado, quitarMarcaPagado } from "@/lib/pago-cash-flow";
+import { marcarPagado, puedeMarcarPagado, quitarMarcaPagado } from "@/lib/pago-cash-flow";
 import { validarReferenciaPago } from "@/lib/referencias-pago";
 import { erogacionDeDocumento, validarPagoDocumento, type DatosPagoDocumento } from "@/lib/pago-documento-erogacion";
 import { marcarSaldada, quitarMarcaSaldada } from "@/lib/saldada-cash-flow";
@@ -256,10 +256,10 @@ interface EstadoApp {
   agregarDocumentoPorPagar: (d: Omit<DocumentoPorPagar, "id">) => void;
   actualizarDocumentoPorPagar: (id: string, cambios: Partial<DocumentoPorPagar>) => void;
   eliminarDocumentoPorPagar: (id: string) => void;
-  marcarPagoDocumento: (id: string, fechaPago: string, nota: string | null, pago: DatosPagoDocumento) => Promise<boolean>;
+  marcarPagoDocumento: (id: string, fechaPago: string, nota: string | null, pago?: DatosPagoDocumento) => Promise<boolean>;
   marcarFacturaSaldada: (id: string, fecha: string, nota: string | null) => Promise<boolean>;
   quitarFacturaSaldada: (id: string) => Promise<boolean>;
-  quitarPagoDocumento: (id: string) => Promise<boolean>;
+  quitarPagoDocumento: (id: string, soloEstado?: boolean) => Promise<boolean>;
   agregarDocumentoPorCobrar: (d: Omit<DocumentoPorCobrar, "id">) => void;
   actualizarDocumentoPorCobrar: (id: string, cambios: Partial<DocumentoPorCobrar>) => void;
   eliminarDocumentoPorCobrar: (id: string) => void;
@@ -1333,6 +1333,17 @@ export function ProveedorApp({ children }: { children: ReactNode }) {
       marcarPagoDocumento: (id, fechaPago, nota, pago) => {
         const d = documentosPorPagar.find((x) => x.id === id);
         if (!d) return Promise.resolve(false);
+        if (!pago) {
+          if (d.erogacionPagoId || !puedeMarcarPagado(d)) return Promise.resolve(false);
+          return mutar("/documentos-pagar/marca-pago", "POST", {
+            companiaId: d.companiaId, proveedor: d.proveedor, tipo: d.tipo, numero: d.numero,
+            fechaPago, nota: null, moneda: d.moneda, monto: d.saldoOrigen ?? d.saldo,
+            documentoId: d.id, soloEstado: true,
+          }, () => {
+            setDocumentosPorPagar((prev) => prev.map((x) => x.id === id ? marcarPagado(x, fechaPago, null, usuario.nombre) : x));
+            anotar("Documentos por pagar", d.numero, "Modificación", "Pagado (Cash Flow), sin erogación");
+          });
+        }
         const error = validarPagoDocumento(d, pago, bancos);
         if (error) { toast.error(error); return Promise.resolve(false); }
         const erogacionId = d.erogacionPagoId ?? nuevoId("e");
@@ -1352,13 +1363,13 @@ export function ProveedorApp({ children }: { children: ReactNode }) {
           },
         );
       },
-      quitarPagoDocumento: (id) => {
+      quitarPagoDocumento: (id, soloEstado = false) => {
         const d = documentosPorPagar.find((x) => x.id === id);
-        if (!d) return Promise.resolve(false);
+        if (!d || (soloEstado && d.erogacionPagoId)) return Promise.resolve(false);
         return mutar(
           "/documentos-pagar/desmarcar-pago",
           "POST",
-          { companiaId: d.companiaId, proveedor: d.proveedor, tipo: d.tipo, numero: d.numero },
+          { companiaId: d.companiaId, proveedor: d.proveedor, tipo: d.tipo, numero: d.numero, soloEstado },
           () => {
             if (d.erogacionPagoId) setErogaciones((prev) => prev.filter((e) => e.id !== d.erogacionPagoId));
             setDocumentosPorPagar((prev) => prev.map((x) => (x.id === id ? quitarMarcaPagado(x) : x)));

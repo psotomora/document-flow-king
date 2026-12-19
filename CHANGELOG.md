@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## 2.3.6 - 2026-12-19
+
+- Documentos por pagar: interruptor «Pagado sin movimiento» que cambia el estado sin solicitar datos ni generar erogaciones, movimientos bancarios o escrituras en Softland. Al apagarlo se restaura el saldo pendiente.
+- El botón «Marcar pagado» conserva el registro con cuenta bancaria y transferencia. El interruptor no permite modificar ni eliminar una erogación vinculada, también protegido en la API.
+- Producción: actualizar aplicación web 2.3.6 y API 2.0.6. Sin scripts SQL nuevos ni cambios en el agente.
+
 ## 2.3.5 - 2026-12-19
 
 - El pie del panel izquierdo muestra la versión web y la versión real de la API conectada, sin la fecha. Si la API no responde con su versión, indica «API no disponible».

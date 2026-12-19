@@ -27,3 +27,13 @@ test("quitar la marca restaura el saldo del origen", () => {
 test("no se marca un documento ya cancelado en el origen", () => {
   assert.equal(puedeMarcarPagado({ ...doc, saldo: 0 }), false);
 });
+
+test("cambiar solo el estado no crea un vínculo de erogación y permite restaurar el saldo", () => {
+  const pagado = marcarPagado(doc, "2026-12-19", null, "pedro");
+  assert.equal(pagado.erogacionPagoId, undefined);
+  assert.equal(pagado.saldo, 0);
+  const pendiente = quitarMarcaPagado(pagado);
+  assert.equal(pendiente.pagadoCashFlow, false);
+  assert.equal(pendiente.saldo, 800);
+  assert.equal(pendiente.erogacionPagoId, null);
+});

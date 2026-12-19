@@ -459,7 +459,8 @@ public record MarcaPagoDocumento(
     string? NumeroTransferencia = null,
     string? Moneda = null,
     decimal? Monto = null,
-    string? DocumentoId = null);
+    string? DocumentoId = null,
+    bool SoloEstado = false);
 
 public record NuevoDocumentoPorPagar(
     string CompaniaId,
