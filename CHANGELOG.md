@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## 2.3.5 - 2026-12-19
+
+- El pie del panel izquierdo muestra la versión web y la versión real de la API conectada, sin la fecha. Si la API no responde con su versión, indica «API no disponible».
+- Producción: actualizar solo la aplicación web. Sin cambios en API, SQL ni agente.
+
 ## 2.3.4 - 2026-12-19
 
 - Modo agente: la validación de documentos por pagar repetidos compara por código de proveedor y no por nombre. Dos códigos con el mismo nombre y consecutivo ya no rechazan toda la instantánea (lo que dejaba la réplica sin documentos nuevos).

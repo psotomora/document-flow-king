@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { History } from "lucide-react";
 import {
   Dialog,
@@ -8,6 +8,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { formatearFecha } from "@/lib/formato";
+import { urlApi } from "@/lib/api";
 import {
   APP_FECHA_VERSION,
   APP_NOMBRE,
@@ -18,6 +19,23 @@ import {
 /** Control de versiones mostrado en la esquina inferior izquierda. */
 export function VersionApp() {
   const [abierto, setAbierto] = useState(false);
+  const [versionApi, setVersionApi] = useState<string | null>(null);
+
+  useEffect(() => {
+    const ctrl = new AbortController();
+    let vigente = true;
+    void fetch(`${urlApi()}/salud`, {
+      headers: { Accept: "application/json" },
+      signal: ctrl.signal,
+    }).then(async (respuesta) => {
+      const datos = await respuesta.json().catch(() => null) as { versionApi?: string } | null;
+      const version = datos?.versionApi ?? respuesta.headers.get("X-FlujoEfectivo-Api-Version");
+      if (vigente) setVersionApi(version || null);
+    }).catch(() => {
+      if (vigente) setVersionApi(null);
+    });
+    return () => { vigente = false; ctrl.abort(); };
+  }, []);
 
   return (
     <>
@@ -28,9 +46,8 @@ export function VersionApp() {
         title="Ver historial de versiones"
       >
         <History className="size-3.5 shrink-0" />
-        <span className="font-mono">v{APP_VERSION}</span>
-        <span className="truncate text-sidebar-foreground/50">
-          {formatearFecha(APP_FECHA_VERSION)}
+        <span className="min-w-0 font-mono">
+          Web v{APP_VERSION} · API {versionApi ? `v${versionApi}` : "no disponible"}
         </span>
       </button>
 
