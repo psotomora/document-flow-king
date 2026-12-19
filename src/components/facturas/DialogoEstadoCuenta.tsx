@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Download, Loader2, Mail, Send } from "lucide-react";
 import { toast } from "sonner";
 import { MensajeCorreo, separarMensajeCorreo } from "@/components/comunes/MensajeCorreo";
@@ -28,15 +28,18 @@ import type { FacturaCalculada } from "@/lib/calculos";
 import { api, ErrorApi } from "@/lib/api";
 import { generarEstadoCuenta } from "@/lib/estado-cuenta";
 import { formatearMoneda } from "@/lib/formato";
+import { aplicarVariablesPlantilla, CUERPO_ESTADO_DEFECTO, MAX_CUERPO_ESTADO, PARAM_PLANTILLA_ESTADO_CUERPO } from "@/lib/plantilla-estado-cuenta";
 
 /** RF: envío del estado de cuenta de un cliente en PDF por correo electrónico. */
 export function DialogoEstadoCuenta({ facturas }: { facturas: FacturaCalculada[] }) {
-  const { companias, companiaActiva, usuario, modoApi } = useApp();
+  const { companias, companiaActiva, usuario, modoApi, parametros } = useApp();
   const [abierto, setAbierto] = useState(false);
   const [cliente, setCliente] = useState("");
   const [dirigido, setDirigido] = useState("");
   const [correo, setCorreo] = useState("");
+  const [copia, setCopia] = useState("");
   const [mensaje, setMensaje] = useState("");
+  const [mensajeEditado, setMensajeEditado] = useState(false);
   const [errorEnvio, setErrorEnvio] = useState<string | null>(null);
 
   const [enviando, setEnviando] = useState(false);
@@ -64,6 +67,26 @@ export function DialogoEstadoCuenta({ facturas }: { facturas: FacturaCalculada[]
       : (companias.find((c) => c.id === companiaActiva)?.nombre ??
         companias.find((c) => c.id === companiaActiva)?.codigo ??
         "Aplix");
+
+  const plantilla = parametros[PARAM_PLANTILLA_ESTADO_CUERPO] || CUERPO_ESTADO_DEFECTO;
+  useEffect(() => {
+    if (abierto && !mensajeEditado) {
+      setMensaje(aplicarVariablesPlantilla(plantilla, {
+        cliente,
+        contacto: dirigido.trim() || cliente,
+        compania: nombreCompania,
+        fecha: new Date().toLocaleDateString("es-CR"),
+      }));
+    }
+  }, [abierto, mensajeEditado, plantilla, cliente, dirigido, nombreCompania]);
+
+  const cambiarAbierto = (valor: boolean) => {
+    if (valor) {
+      setMensajeEditado(false);
+      setErrorEnvio(null);
+    }
+    setAbierto(valor);
+  };
 
   const generar = async () => {
     return generarEstadoCuenta(cliente, seleccionadas, nombreCompania, usuario.nombre);
@@ -99,6 +122,10 @@ export function DialogoEstadoCuenta({ facturas }: { facturas: FacturaCalculada[]
         .filter(Boolean),
     [correo],
   );
+  const copias = useMemo(
+    () => copia.split(/[;,]/).map((c) => c.trim()).filter(Boolean),
+    [copia],
+  );
 
   const enviar = async () => {
     if (!cliente) {
@@ -118,6 +145,15 @@ export function DialogoEstadoCuenta({ facturas }: { facturas: FacturaCalculada[]
       toast.error("El envío de correo requiere la conexión con el servidor. Descargue el PDF.");
       return;
     }
+    const copiaInvalida = copias.find((c) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c));
+    if (copiaInvalida) {
+      toast.error(`Revise el correo de copia: ${copiaInvalida}`);
+      return;
+    }
+    if (mensaje.length > MAX_CUERPO_ESTADO) {
+      toast.error(`El mensaje no puede exceder ${MAX_CUERPO_ESTADO} caracteres.`);
+      return;
+    }
     setEnviando(true);
     setErrorEnvio(null);
     try {
@@ -126,9 +162,10 @@ export function DialogoEstadoCuenta({ facturas }: { facturas: FacturaCalculada[]
         metodo: "POST",
         cuerpo: {
           destinatario: destinatarios.join(";"),
+          copia: copias.join(";"),
           cliente,
           dirigido: dirigido.trim() || null,
-          mensaje: mensaje.trim().slice(0, 300) || null,
+          cuerpoPersonalizado: mensaje,
           compania: nombreCompania,
           documentos: seleccionadas.length,
           nombreArchivo: pdf.nombreArchivo,
@@ -138,6 +175,7 @@ export function DialogoEstadoCuenta({ facturas }: { facturas: FacturaCalculada[]
       toast.success(r.mensaje);
       setAbierto(false);
       setCorreo("");
+      setCopia("");
       setDirigido("");
       setMensaje("");
     } catch (e) {
@@ -154,7 +192,7 @@ export function DialogoEstadoCuenta({ facturas }: { facturas: FacturaCalculada[]
 
 
   return (
-    <Dialog open={abierto} onOpenChange={setAbierto}>
+    <Dialog open={abierto} onOpenChange={cambiarAbierto}>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm" className="gap-1.5">
           <Mail className="size-4" /> Envío de estados de cuenta
@@ -230,8 +268,17 @@ export function DialogoEstadoCuenta({ facturas }: { facturas: FacturaCalculada[]
               placeholder="cliente@empresa.com; contabilidad@empresa.com"
             />
             <p className="text-xs text-muted-foreground">
-              Puede indicar varios correos separados por punto y coma (;).
+              Puede indicar varios correos separados por coma (,) o punto y coma (;).
               {destinatarios.length > 1 ? ` Se enviará a ${destinatarios.length} destinatarios.` : ""}
+            </p>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="ec-copia">Copia (CC)</Label>
+            <Input id="ec-copia" value={copia} onChange={(e) => setCopia(e.target.value)}
+              placeholder="administracion@empresa.com, contabilidad@empresa.com" />
+            <p className="text-xs text-muted-foreground">
+              Opcional. Separe los correos por coma (,) o punto y coma (;). Las copias serán visibles para los destinatarios.
             </p>
           </div>
 
@@ -240,14 +287,14 @@ export function DialogoEstadoCuenta({ facturas }: { facturas: FacturaCalculada[]
             <Textarea
               id="ec-mensaje"
               value={mensaje}
-              maxLength={300}
-              rows={3}
-              onChange={(e) => setMensaje(e.target.value.slice(0, 300))}
+              maxLength={MAX_CUERPO_ESTADO}
+              rows={8}
+              onChange={(e) => { setMensajeEditado(true); setMensaje(e.target.value); }}
               placeholder="Texto que se incluirá en el cuerpo del correo (opcional)"
             />
             <p className="text-xs text-muted-foreground">
-              {mensaje.length}/300 caracteres. Se agrega después de la plantilla configurada en
-              Parámetros → Notificaciones.
+              {mensaje.length}/{MAX_CUERPO_ESTADO} caracteres. Texto sugerido de Parámetros → Notificaciones;
+              puede editarlo para este envío sin modificar la plantilla guardada.
             </p>
           </div>
 

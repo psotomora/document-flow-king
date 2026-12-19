@@ -42,3 +42,9 @@ test("exige asunto y mensaje antes de guardar", () => {
   );
   assert.equal(validarPlantillaEstado(ASUNTO_ESTADO_DEFECTO, CUERPO_ESTADO_DEFECTO), null);
 });
+
+test("admite exactamente 4000 caracteres y rechaza el exceso", () => {
+  assert.equal(validarPlantillaEstado(ASUNTO_ESTADO_DEFECTO, "a".repeat(4000)), null);
+  assert.equal(validarPlantillaEstado(ASUNTO_ESTADO_DEFECTO, "a".repeat(4001)),
+    "El mensaje no puede exceder 4000 caracteres.");
+});

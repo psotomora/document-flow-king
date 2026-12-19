@@ -101,7 +101,7 @@ public static class Correo
     /// <summary>Envía un mensaje HTML. Devuelve (ok, mensaje) sin lanzar excepciones.</summary>
     public static (bool ok, string mensaje) Enviar(
         ConfigCorreo c, string secreto, string destinatario, string asunto, string cuerpoHtml,
-        (string nombre, byte[] contenido)? adjunto = null)
+        (string nombre, byte[] contenido)? adjunto = null, string? copia = null)
     {
         if (string.IsNullOrWhiteSpace(c.Servidor))
             return (false, "Falta el servidor SMTP. Complete los datos en Parámetros → Notificaciones.");
@@ -109,6 +109,7 @@ public static class Correo
             return (false, "Falta el correo remitente.");
         if (string.IsNullOrWhiteSpace(destinatario))
             return (false, "Falta el correo destinatario.");
+        if (ValidarCopias(copia) is { } errorCopia) return (false, errorCopia);
 
         try
         {
@@ -138,6 +139,7 @@ public static class Correo
                 mensaje.Attachments.Add(new Attachment(
                     new MemoryStream(a.contenido), a.nombre, "application/pdf"));
             foreach (var d in Separar(destinatario)) mensaje.To.Add(d);
+            foreach (var d in Separar(copia)) mensaje.CC.Add(d);
             foreach (var d in Separar(c.CopiaOculta)) mensaje.Bcc.Add(d);
 
             cliente.Send(mensaje);
@@ -251,6 +253,16 @@ public static class Correo
 
         var pasos = string.Join("\n", acciones.Select(a => "• " + a));
         return $"{resumen}\n\nQué hacer:\n{pasos}\n\nDetalle técnico:\n{string.Join("\n", tecnico)}";
+    }
+
+    public static string? ValidarCopias(string? lista)
+    {
+        foreach (var direccion in Separar(lista))
+            if (direccion.Contains('\r') || direccion.Contains('\n') ||
+                !MailAddress.TryCreate(direccion, out var correo) || correo.Address != direccion ||
+                !correo.Host.Contains('.'))
+                return $"Revise el correo de copia: {direccion}";
+        return null;
     }
 
     private static IEnumerable<string> Separar(string? lista) =>

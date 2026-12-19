@@ -1308,6 +1308,10 @@ public static class RegistrosEndpoints
         {
             if (string.IsNullOrWhiteSpace(e.Destinatario) || string.IsNullOrWhiteSpace(e.Cliente))
                 return Results.BadRequest(new { mensaje = "Indique el cliente y el correo del destinatario." });
+            if (PlantillaEstadoCuenta.ValidarMensaje(e.Mensaje, e.CuerpoPersonalizado) is { } errorMensaje)
+                return Results.BadRequest(new { mensaje = errorMensaje });
+            if (Correo.ValidarCopias(e.Copia) is { } errorCopia)
+                return Results.BadRequest(new { mensaje = errorCopia });
 
             byte[] pdf;
             try { pdf = Convert.FromBase64String(e.ArchivoBase64 ?? ""); }
@@ -1326,17 +1330,17 @@ public static class RegistrosEndpoints
             var nombre = string.IsNullOrWhiteSpace(e.NombreArchivo) ? "estado-cuenta.pdf" : e.NombreArchivo!;
             var plantilla = PlantillaEstadoCuenta.Renderizar(
                 Saas.Parametros(cn), e.Cliente, e.Dirigido, e.Compania,
-                DateTime.Now.ToString("dd/MM/yyyy"), e.Mensaje);
+                DateTime.Now.ToString("dd/MM/yyyy"), e.Mensaje, e.CuerpoPersonalizado);
 
             var (ok, mensaje) = Correo.Enviar(cfg, config["Jwt:Llave"] ?? "", e.Destinatario.Trim(),
-                plantilla.Asunto, plantilla.CuerpoHtml, (nombre, pdf));
+                plantilla.Asunto, plantilla.CuerpoHtml, (nombre, pdf), copia: e.Copia);
 
             if (!ok) return Results.BadRequest(new { mensaje });
 
             // La bitácora solo admite las operaciones de CK_Bitacora_Operacion; el envío se registra como Exportación.
             Db.Auditar(cn, ctx.User.UsuarioId(), ctx.User.NombreUsuario(), "Facturas", "Estado de cuenta",
                 "Exportación", null,
-                $"Envío por correo: {e.Cliente} → {e.Destinatario} ({e.Documentos ?? 0} documentos)");
+                $"Envío por correo: {e.Cliente} → {e.Destinatario}; CC: {e.Copia ?? "sin copia"} ({e.Documentos ?? 0} documentos)");
             return Results.Ok(new { mensaje });
         });
 

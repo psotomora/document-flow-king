@@ -19,13 +19,19 @@ public static class PlantillaEstadoCuenta
 
     public sealed record Resultado(string Asunto, string CuerpoHtml);
 
+    public static string? ValidarMensaje(string? adicional, string? personalizado) =>
+        (adicional?.Length ?? 0) > MaxCuerpo || (personalizado?.Length ?? 0) > MaxCuerpo
+            ? "El mensaje no puede exceder 4000 caracteres."
+            : null;
+
     public static Resultado Renderizar(
         IReadOnlyDictionary<string, string> parametros,
         string cliente,
         string? contacto,
         string? compania,
         string fecha,
-        string? mensajeAdicional)
+        string? mensajeAdicional,
+        string? cuerpoPersonalizado = null)
     {
         var valores = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -45,12 +51,13 @@ public static class PlantillaEstadoCuenta
         var cuerpoGuardado = parametros.GetValueOrDefault(ClaveCuerpo);
         var asunto = Aplicar(string.IsNullOrWhiteSpace(asuntoGuardado) ? AsuntoDefecto : asuntoGuardado)
             .Replace('\r', ' ').Replace('\n', ' ').Trim();
-        var texto = Aplicar(string.IsNullOrWhiteSpace(cuerpoGuardado) ? CuerpoDefecto : cuerpoGuardado);
+        var texto = cuerpoPersonalizado is not null
+            ? Aplicar(cuerpoPersonalizado)
+            : Aplicar(string.IsNullOrWhiteSpace(cuerpoGuardado) ? CuerpoDefecto : cuerpoGuardado);
         var cuerpo = "<p>" + Html(texto) + "</p>";
 
         var libre = (mensajeAdicional ?? "").Trim();
-        if (libre.Length > 300) libre = libre[..300];
-        if (libre.Length > 0) cuerpo += "<p>" + Html(libre) + "</p>";
+        if (cuerpoPersonalizado is null && libre.Length > 0) cuerpo += "<p>" + Html(libre) + "</p>";
 
         return new Resultado(asunto, cuerpo);
     }

@@ -654,8 +654,12 @@ public record EnvioEstadoCuenta(
     string ArchivoBase64,
     /// <summary>Nombre de la persona a quien se dirige el correo.</summary>
     string? Dirigido = null,
-    /// <summary>Texto libre (máx. 300 caracteres) que se agrega al cuerpo del correo.</summary>
-    string? Mensaje = null);
+    /// <summary>Texto adicional de clientes anteriores (máx. 4000 caracteres).</summary>
+    string? Mensaje = null,
+    /// <summary>Cuerpo editable completo; sustituye la plantilla cuando se proporciona.</summary>
+    string? CuerpoPersonalizado = null,
+    /// <summary>Correos en copia visible separados por coma o punto y coma.</summary>
+    string? Copia = null);
 
 
 /// <summary>Informe HTML (tabla visible en pantalla) enviado en el cuerpo del correo.</summary>

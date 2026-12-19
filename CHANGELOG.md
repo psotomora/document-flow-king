@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## 2.3.2 - 2026-12-19
+
+- Facturas por cobrar: mensaje sugerido de Parámetros editable hasta 4000 caracteres con contador; se envía como cuerpo completo sin duplicar la plantilla ni modificar lo guardado.
+- Copia (CC) opcional: varias direcciones por coma o punto y coma, validadas en la web y API, incluidas en el correo y la bitácora.
+- API 2.0.3 conserva compatibilidad con el mensaje adicional de versiones anteriores y rechaza mensajes que excedan 4000 caracteres sin recortarlos.
+- Producción: actualizar aplicación web 2.3.2 y API 2.0.3. Sin scripts SQL ni cambios en el agente.
+
 ## 2.3.1 - 2026-12-16
 
 - Proyección de gastos: «Cobertura de gastos por mes» aplica el disponible del escenario (saldo en bancos, o saldo más ingresos proyectados) a los gastos mes a mes; 100 % mientras alcanza, la parte cubierta en el mes en que se agota y 0 % después.
