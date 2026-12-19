@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## 2.3.4 - 2026-12-19
+
+- Modo agente: la validación de documentos por pagar repetidos compara por código de proveedor y no por nombre. Dos códigos con el mismo nombre y consecutivo ya no rechazan toda la instantánea (lo que dejaba la réplica sin documentos nuevos).
+- Producción: actualizar API 2.0.5; aplicación web 2.3.4 opcional. Sin scripts SQL ni cambios en el agente.
+
 ## 2.3.3 - 2026-12-19
 
 - Documentos por pagar (Softland): la consulta de DOCUMENTOS_CP deja de exigir proveedor con ACTIVO = S; toda obligación con saldo y no anulada se muestra, aunque el proveedor esté inactivo o falte en el catálogo. Facturas por cobrar conserva el filtro de clientes activos.

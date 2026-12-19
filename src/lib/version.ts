@@ -1,5 +1,5 @@
 /** Control de versiones de la aplicación. Actualizar en cada entrega. */
-export const APP_VERSION = "2.3.3";
+export const APP_VERSION = "2.3.4";
 export const APP_FECHA_VERSION = "2026-12-19";
 export const APP_NOMBRE = "Aplix Cash Flow Insights";
 
@@ -12,6 +12,7 @@ export interface EntradaVersion {
 
 /** Historial de versiones mostrado en el pie del menú lateral. */
 export const HISTORIAL_VERSIONES: EntradaVersion[] = [
+  { version: "2.3.4", fecha: "2026-12-19", cambios: ["API 2.0.5: en modo agente, dos códigos de proveedor con el mismo nombre y el mismo número de documento ya no hacen que se rechace toda la sincronización de documentos por pagar. Actualizar API; web opcional. Sin SQL ni agente."] },
   { version: "2.3.3", fecha: "2026-12-19", cambios: ["Documentos por pagar (Softland): se muestran los documentos con saldo de proveedores inactivos o ausentes del catálogo, la fecha vacía 1980-01-01 no cuenta como anulación, se combinan todas las compañías en modo agente y dos proveedores con el mismo consecutivo ya no se confunden. Actualizar API 2.0.4 y Agente 1.38.78; web opcional. Sin SQL."] },
   { version: "2.3.2", fecha: "2026-12-19", cambios: ["Estados de cuenta: mensaje sugerido de Parámetros editable hasta 4000 caracteres, sin duplicar la plantilla; campo Copia (CC) con múltiples correos separados por coma. Actualizar web y API 2.0.3; sin SQL ni agente."] },
   { version: "2.3.1", fecha: "2026-12-16", cambios: ["Proyección de gastos: la cobertura por mes aplica el disponible (solo bancos o bancos más ingresos proyectados) a los gastos mes a mes hasta agotarlo; la tarjeta de cobertura sigue el escenario elegido y el gráfico de ingresos y gastos usa una escala propia para el saldo. Solo web."] },

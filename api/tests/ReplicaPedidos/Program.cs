@@ -59,6 +59,10 @@ Verificar(ReplicaDocumentos.ValidarDocumentosPagar(pagar) is null, "Acepta el mi
 ReplicaDocumentos.Normalizar(pagar, 7);
 Verificar(pagar[0].Id == "sl:cp-7-FAC-1020-P001" && pagar[1].Id == "sl:cp-7-FAC-1020-P002",
     "Dos proveedores con el mismo consecutivo reciben identificadores distintos");
+Verificar(ReplicaDocumentos.ValidarDocumentosPagar([Pagar("Mismo Nombre", "P001", "1020"), Pagar("Mismo Nombre", "3101455192", "1020")]) is null,
+    "Dos códigos de proveedor con el mismo nombre y consecutivo no rechazan la instantánea");
+Verificar(ReplicaDocumentos.ValidarDocumentosPagar([Pagar("Uno", "P001", "1020"), Pagar("Uno", "P001", "1020")]) is not null,
+    "El mismo documento del mismo proveedor repetido sí se rechaza");
 var otraCompania = new List<DocumentoPorPagarDto> { Pagar("Proveedor Uno", "P001", "1020") };
 ReplicaDocumentos.Normalizar(otraCompania, 8);
 Verificar(otraCompania[0].Id != pagar[0].Id, "El mismo documento en otra compañía no comparte identificador");

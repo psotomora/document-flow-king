@@ -48,13 +48,18 @@ public static class ReplicaDocumentos
         if (filas is null || filas.Count > 200000) return "El envío debe contener una instantánea completa de hasta 200000 documentos por pagar.";
         if (filas.Any(f => f is null)) return "Documento por pagar ausente.";
         // La clave en Softland es proveedor + tipo + documento: proveedores distintos pueden repetir número.
-        var dup = filas.GroupBy(f => f.Proveedor + "|" + f.Tipo + "-" + f.Numero, StringComparer.Ordinal).FirstOrDefault(g => g.Count() > 1);
+        // Se compara por código de proveedor (viaja en Notas), no por nombre: dos códigos con el mismo
+        // nombre y consecutivo son documentos distintos y no deben rechazar toda la instantánea.
+        var dup = filas.GroupBy(f => ClaveProveedor(f) + "|" + f.Tipo + "-" + f.Numero, StringComparer.Ordinal).FirstOrDefault(g => g.Count() > 1);
         if (dup is not null) return $"Documento por pagar duplicado: {dup.First().Tipo}-{dup.First().Numero}.";
         foreach (var x in filas)
             if (string.IsNullOrWhiteSpace(x.Numero) || x.Numero.Length > 100 || !Fecha(x.Fecha) || !Moneda(x.Moneda) || x.Saldo <= 0)
                 return $"Documento por pagar {x.Tipo}-{x.Numero} inválido (fecha, moneda o saldo); no se reemplazó la réplica.";
         return null;
     }
+
+    private static string ClaveProveedor(DocumentoPorPagarDto f) =>
+        f.Notas is { } n && n.StartsWith("Proveedor ", StringComparison.Ordinal) && n.Length > 10 ? n[10..].Trim() : f.Proveedor;
 
     public static void Normalizar(List<DocumentoPorPagarDto> filas, int compania)
     {
