@@ -398,8 +398,9 @@ public static partial class Softland
 
     /// <summary>
     /// Documentos de cuentas por pagar (tabla DOCUMENTOS_CP) con saldo pendiente y no anulados.
-    /// Se incluyen todos los tipos de documento; el nombre del proveedor se resuelve contra
-    /// la tabla PROVEEDOR cuando existe, y si no se muestra el código.
+    /// Se incluyen todos los tipos de documento y todos los proveedores, activos o no; el nombre
+    /// se resuelve contra la tabla PROVEEDOR cuando existe, y si no se muestra el código.
+    /// Softland guarda 1980-01-01 como fecha vacía, por lo que no cuenta como anulación.
     /// </summary>
     public static IEnumerable<DocumentoPorPagarDto> DocumentosPorPagar(
         ConfigSoftland c, string secreto, string companiaId)
@@ -420,11 +421,8 @@ public static partial class Softland
         var nombre = tieneProveedor
             ? $"ISNULL((SELECT TOP 1 pr.NOMBRE FROM [{e}].[PROVEEDOR] pr WHERE pr.PROVEEDOR = d.PROVEEDOR), d.PROVEEDOR)"
             : "d.PROVEEDOR";
-        // Solo proveedores confirmados activos en esta compañía suman a cuentas por pagar.
-        var filtroProveedor = tieneProveedor
-            ? $"AND EXISTS (SELECT 1 FROM [{e}].[PROVEEDOR] pi WHERE pi.PROVEEDOR = d.PROVEEDOR AND pi.ACTIVO = 'S')"
-            : "";
-
+        // Una obligación pendiente se muestra aunque el proveedor esté inactivo o falte en el catálogo:
+        // el estado del catálogo limita compras nuevas, no la deuda ya registrada.
         var filas = cn.Query(
             $"""
             SELECT d.PROVEEDOR AS Codigo,
@@ -439,9 +437,8 @@ public static partial class Softland
                    d.ESTADO AS Estado
             FROM [{e}].[DOCUMENTOS_CP] d
             WHERE d.SALDO > 0
-              AND d.FECHA_ANUL IS NULL
+              AND (d.FECHA_ANUL IS NULL OR d.FECHA_ANUL <= '19800101')
               AND ISNULL(d.ANULADO, 'N') <> 'S'
-              {filtroProveedor}
             ORDER BY ISNULL(d.FECHA_DOCUMENTO, d.FECHA) DESC, d.DOCUMENTO DESC
             """);
 
@@ -453,7 +450,6 @@ public static partial class Softland
             var tipo = Texto(d["Tipo"]);
             lista.Add(new DocumentoPorPagarDto
             {
-                Id = PrefijoId + tipo + "-" + numero,
                 CompaniaId = companiaId,
                 Proveedor = Texto(d["Proveedor"]),
                 Numero = numero,
@@ -467,7 +463,22 @@ public static partial class Softland
                 Notas = Texto(d["Codigo"]) is { Length: > 0 } cod ? $"Proveedor {cod}" : null,
             });
         }
+        foreach (var x in lista) x.Id = IdDocumentoPagar(x);
         return lista;
+    }
+
+    /// <summary>
+    /// Identificador de un documento por pagar externo. La llave en Softland es proveedor + tipo +
+    /// documento por compañía, así que el Id incluye los cuatro datos: dos proveedores (o dos
+    /// compañías) con el mismo consecutivo no se pisan en la lista ni al registrar el pago.
+    /// Lo usan el modo directo y la réplica del agente para que ambos generen el mismo Id.
+    /// </summary>
+    public static string IdDocumentoPagar(DocumentoPorPagarDto x)
+    {
+        const string marca = "Proveedor ";
+        var proveedor = x.Notas is { } n && n.StartsWith(marca, StringComparison.Ordinal) && n.Length > marca.Length
+            ? n[marca.Length..] : x.Proveedor;
+        return $"{PrefijoId}cp-{x.CompaniaId.Trim()}-{x.Tipo.Trim()}-{x.Numero.Trim()}-{proveedor.Trim()}";
     }
 
     /* ------------------------- Documentos por cobrar ------------------------- */

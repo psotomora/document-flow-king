@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## 2.3.3 - 2026-12-19
+
+- Documentos por pagar (Softland): la consulta de DOCUMENTOS_CP deja de exigir proveedor con ACTIVO = S; toda obligación con saldo y no anulada se muestra, aunque el proveedor esté inactivo o falte en el catálogo. Facturas por cobrar conserva el filtro de clientes activos.
+- La fecha vacía de Softland (1980-01-01) en FECHA_ANUL ya no se interpreta como anulación.
+- Modo agente: se combinan los documentos por pagar de todas las compañías sincronizadas, igual que facturas y contratos.
+- El identificador de cada documento incluye compañía, tipo, número y proveedor, para que consecutivos repetidos entre proveedores o compañías no se confundan al listar ni al registrar el pago.
+- Producción: actualizar API 2.0.4 y Agente 1.38.78 (compañías en modo agente); aplicación web 2.3.3 opcional. Sin scripts SQL.
+
 ## 2.3.2 - 2026-12-19
 
 - Facturas por cobrar: mensaje sugerido de Parámetros editable hasta 4000 caracteres con contador; se envía como cuerpo completo sin duplicar la plantilla ni modificar lo guardado.

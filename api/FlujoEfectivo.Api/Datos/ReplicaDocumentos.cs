@@ -60,10 +60,9 @@ public static class ReplicaDocumentos
     {
         foreach (var x in filas)
         {
-            x.Id = Softland.PrefijoId + x.Tipo + "-" + x.Numero;
-            if (filas.Count(o => o.Tipo == x.Tipo && o.Numero == x.Numero) > 1) x.Id += "-" + x.Proveedor;
             x.CompaniaId = compania.ToString();
             x.Origen = Softland.Fuente;
+            x.Id = Softland.IdDocumentoPagar(x);
         }
     }
 

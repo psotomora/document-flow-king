@@ -262,17 +262,17 @@ public static class EstadoEndpoints
             {
                 var cfg = Softland.Leer(cn);
                 var companiaCp = cfg?.CompaniaId ?? int.Parse(companias.FirstOrDefault()?.Id ?? "0");
-                if (ReplicaDocumentos.ListaPagar(cn) && companiasErpAgente.Contains(companiaCp))
+                // Fase 3: cada compañía en modo agente lee su réplica, igual que facturas y contratos.
+                var agentePagar = ReplicaDocumentos.ListaPagar(cn) ? companiasErpAgente : new List<int>();
+                if (agentePagar.Contains(companiaCp))
                 {
-                    // Fase 3: modo agente lee la réplica (mismos IDs y mapeo que el modo directo).
-                    documentosPorPagar = ReplicaDocumentos.DocumentosPagar(cn, companiaCp);
-                    if (!ReplicaDocumentos.Existe(cn, companiaCp, "documentosPagar"))
-                        avisoFuente = (avisoFuente is null ? "" : avisoFuente + " ") + $"Documentos por pagar compañía {companiaCp}: pendiente de la primera sincronización del agente.";
+                    documentosPorPagar = [];
                 }
                 else if (cfg is null || string.IsNullOrWhiteSpace(cfg.Servidor))
                 {
                     documentosPorPagar = [];
-                    avisoFuente ??= "La fuente SoftlandERP está activa, pero aún no se registran sus credenciales en Parámetros.";
+                    if (agentePagar.Count == 0)
+                        avisoFuente ??= "La fuente SoftlandERP está activa, pero aún no se registran sus credenciales en Parámetros.";
                 }
                 else
                 {
@@ -290,6 +290,14 @@ public static class EstadoEndpoints
                         avisoFuente = (avisoFuente is null ? "" : avisoFuente + " ")
                             + "No fue posible leer los documentos por pagar de SoftlandERP: " + Detalle(ex);
                     }
+                }
+                if (agentePagar.Count > 0)
+                {
+                    documentosPorPagar = documentosPorPagar
+                        .Where(d => !agentePagar.Contains(int.TryParse(d.CompaniaId, out var n) ? n : -1))
+                        .Concat(agentePagar.SelectMany(c => ReplicaDocumentos.DocumentosPagar(cn, c))).ToList();
+                    foreach (var c in agentePagar.Where(c => !ReplicaDocumentos.Existe(cn, c, "documentosPagar")))
+                        avisoFuente = (avisoFuente is null ? "" : avisoFuente + " ") + $"Documentos por pagar compañía {c}: pendiente de la primera sincronización del agente.";
                 }
             }
             else

@@ -48,6 +48,22 @@ Verificar(facs[0].Factura.Id == "sl:F1" && facs[0].Factura.CompaniaId == "7", "L
 Verificar(facs[0].Factura.SaldoErp == 19000.55m, "Preserva el saldo de la factura al centavo");
 facs[0].Factura.Moneda = "EUR";
 Verificar(ReplicaDocumentos.ValidarFacturas(facs) is not null, "No admite facturas en moneda distinta de USD o CRC");
+// Documentos por pagar: la llave es compañía + proveedor + tipo + documento.
+DocumentoPorPagarDto Pagar(string proveedor, string codigo, string numero) => new()
+{
+    Proveedor = proveedor, Numero = numero, Tipo = "FAC", Fecha = "2026-12-01", Moneda = "USD",
+    Monto = 100m, Saldo = 100m, Notas = $"Proveedor {codigo}",
+};
+var pagar = new List<DocumentoPorPagarDto> { Pagar("Proveedor Uno", "P001", "1020"), Pagar("Proveedor Dos", "P002", "1020") };
+Verificar(ReplicaDocumentos.ValidarDocumentosPagar(pagar) is null, "Acepta el mismo consecutivo en proveedores distintos");
+ReplicaDocumentos.Normalizar(pagar, 7);
+Verificar(pagar[0].Id == "sl:cp-7-FAC-1020-P001" && pagar[1].Id == "sl:cp-7-FAC-1020-P002",
+    "Dos proveedores con el mismo consecutivo reciben identificadores distintos");
+var otraCompania = new List<DocumentoPorPagarDto> { Pagar("Proveedor Uno", "P001", "1020") };
+ReplicaDocumentos.Normalizar(otraCompania, 8);
+Verificar(otraCompania[0].Id != pagar[0].Id, "El mismo documento en otra compañía no comparte identificador");
+var sinCodigo = new DocumentoPorPagarDto { CompaniaId = "7", Proveedor = "Proveedor Tres", Tipo = "FAC", Numero = "55" };
+Verificar(Softland.IdDocumentoPagar(sinCodigo) == "sl:cp-7-FAC-55-Proveedor Tres", "Sin código de proveedor el identificador usa el nombre");
 var cts = new List<ReplicaDocumentos.FilaContrato> { Contrato("C1") };
 Verificar(ReplicaDocumentos.ValidarContratos(cts) is null, "Acepta contrato activo con detalle");
 ReplicaDocumentos.Normalizar(cts, 7);
