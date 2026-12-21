@@ -406,7 +406,8 @@ public static class EstadoEndpoints
                 SELECT CAST(u.UsuarioId AS NVARCHAR(20)) AS Id, u.NombreCompleto AS Nombre,
                        u.NombreUsuario, u.CorreoElectronico AS Correo, p.Codigo AS Perfil, u.Activo,
                        u.VerBancos, u.VerConsolidado, u.VerErogaciones, u.VerProyeccion, u.VerCatalogos, u.VerTablero,
-                       u.EditarErogaciones, u.AsignarFacturaContrato, u.TrasladarContratosHistorico, u.EditarTransferencias, u.EditarCatalogos, u.EditarProyeccionGastos
+                       u.EditarErogaciones, u.AsignarFacturaContrato, u.TrasladarContratosHistorico, u.EditarTransferencias, u.EditarCatalogos, u.EditarProyeccionGastos,
+                       CAST(CASE WHEN u.SuperAdministrador = 1 THEN 1 ELSE u.EditarPagosRecibidos END AS BIT) AS EditarPagosRecibidos, u.SuperAdministrador
                 FROM flujo.Usuario u
                 INNER JOIN flujo.Perfil p ON p.PerfilId = u.PerfilId
                 """;

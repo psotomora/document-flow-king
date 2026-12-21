@@ -90,3 +90,6 @@
 
 - [x] 2.3.6 / API 2.0.6: interruptor de pagado sin erogación; conserva Marcar pagado, restaura saldo al quitar marca y protege erogaciones vinculadas. API compila sin advertencias; pruebas aisladas de marcas y navegador en demostración pasan.
 - [ ] 2.3.6: comprobar guardado en SQL Server productivo tras desplegar web y API; no se dispone de conexión al servidor del usuario.
+
+- [x] Web 2.3.7 / API 2.0.7: privilegio Editar pagos recibidos después de Ajustar proyección de gastos; edición auditada con factura/aplicación preservadas, SQL 34 automático. 176 pruebas web, 21 comprobaciones .NET y navegador en demostración verifican asignación propia/otro usuario, edición, retiro y teléfono.
+- [ ] 2.3.7: comprobar SQL 34 y guardado en SQL Server productivo tras desplegar API; no hay conexión al servidor del usuario.

@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## 2.3.7 - 2026-12-21
+
+- Nuevo privilegio «Editar pagos recibidos» después de «Ajustar proyección de gastos»; Superadmin siempre lo tiene y administradores pueden habilitarlo para sí mismos y otros usuarios de su empresa.
+- Edición de pagos y depósitos existentes, conservando la factura y la aplicación original; guardado y auditoría transaccionales, permiso actual validado por el servidor y bancos limitados a la compañía original. Registro y eliminación conservan sus reglas.
+- Producción: actualizar web 2.3.7 y API 2.0.7. SQL 34 se aplica automáticamente al reiniciar la API; sin cambios en el agente.
+
 ## 2.3.6 - 2026-12-19
 
 - Documentos por pagar: interruptor «Pagado sin movimiento» que cambia el estado sin solicitar datos ni generar erogaciones, movimientos bancarios o escrituras en Softland. Al apagarlo se restaura el saldo pendiente.

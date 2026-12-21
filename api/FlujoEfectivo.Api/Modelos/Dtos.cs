@@ -25,6 +25,8 @@ public class UsuarioAdminDto
     public bool EditarTransferencias { get; set; }
     public bool EditarCatalogos { get; set; }
     public bool EditarProyeccionGastos { get; set; }
+    public bool EditarPagosRecibidos { get; set; }
+    public bool SuperAdministrador { get; set; }
 }
 
 public class CompaniaDto
@@ -373,7 +375,8 @@ public record NuevoUsuario(
     bool? TrasladarContratosHistorico = null,
     bool? EditarTransferencias = null,
     bool? EditarCatalogos = null,
-    bool? EditarProyeccionGastos = null);
+    bool? EditarProyeccionGastos = null,
+    bool? EditarPagosRecibidos = null);
 
 public record CambioUsuario(
     string? Nombre,
@@ -393,7 +396,8 @@ public record CambioUsuario(
     bool? TrasladarContratosHistorico = null,
     bool? EditarTransferencias = null,
     bool? EditarCatalogos = null,
-    bool? EditarProyeccionGastos = null);
+    bool? EditarProyeccionGastos = null,
+    bool? EditarPagosRecibidos = null);
 
 public record LoginResponse(string Token, UsuarioDto Usuario, DateTime Expira);
 
@@ -417,6 +421,10 @@ public record NuevoPago(
     string Metodo,
     string? Referencia,
     bool? AplicaFactura = true);
+
+public record CambioPagoRecibido(
+    string Fecha, string BancoId, decimal Monto, string Moneda,
+    decimal? TipoCambioOperacion, string Metodo, string? Referencia);
 
 public record NuevaErogacion(
     string CompaniaId,

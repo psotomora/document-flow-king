@@ -96,6 +96,8 @@ function PaginaUsuario() {
     actual?.editarProyeccionGastos ?? false,
   );
 
+  const [editarPagosRecibidos, setEditarPagosRecibidos] = useState(actual?.editarPagosRecibidos ?? false);
+
   const volver = () => void navigate({ to: "/acceso" });
 
   if (!esAdministrador) {
@@ -149,6 +151,7 @@ function PaginaUsuario() {
           editarTransferencias,
           editarCatalogos,
           editarProyeccionGastos,
+          editarPagosRecibidos,
         });
         toast.success("Usuario creado");
       } else {
@@ -166,6 +169,7 @@ function PaginaUsuario() {
           editarTransferencias,
           editarCatalogos,
           editarProyeccionGastos,
+          editarPagosRecibidos,
         });
         toast.success("Usuario actualizado");
       }
@@ -356,6 +360,20 @@ function PaginaUsuario() {
                 checked={perfil === "administrador" ? true : editarProyeccionGastos}
                 disabled={perfil === "administrador"}
                 onCheckedChange={setEditarProyeccionGastos}
+              />
+            </div>
+            <div className="flex items-center justify-between gap-3 rounded-md bg-muted/40 p-2.5">
+              <div>
+                <p className="text-sm font-medium">Editar pagos recibidos</p>
+                <p className="text-xs text-muted-foreground">
+                  Permite modificar pagos recibidos existentes. Los Súper Administradores siempre tienen este privilegio; los administradores pueden habilitarlo para sí mismos y otros usuarios.
+                </p>
+              </div>
+              <Switch
+                aria-label="Editar pagos recibidos"
+                checked={actual?.superAdministrador === true || editarPagosRecibidos}
+                disabled={actual?.superAdministrador === true}
+                onCheckedChange={setEditarPagosRecibidos}
               />
             </div>
           </div>

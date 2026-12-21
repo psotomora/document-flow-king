@@ -260,6 +260,12 @@ public static class RegistrosEndpoints
             return Results.Ok(new { id = id.ToString() });
         });
 
+        g.MapPut("/pagos/{id}", (string id, CambioPagoRecibido p, HttpContext ctx, Db db) =>
+        {
+            using var cn = db.Abrir();
+            return EdicionPagos.Guardar(cn, ctx.User.UsuarioId(), ctx.User.NombreUsuario(), id, p);
+        });
+
         g.MapDelete("/pagos/{id}", (string id, HttpContext ctx, Db db) =>
         {
             if (!ctx.User.EsAdministrador()) return SoloAdministrador();

@@ -1,9 +1,11 @@
+import { DialogoEditarPago } from "@/components/pagos/DialogoEditarPago";
+import { puedeEditarPagosRecibidos } from "@/lib/edicion-pagos";
 import { FiltroFechas } from "@/components/comunes/FiltroFechas";
 import { fechaEnPeriodo, PERIODOS_FECHA, type PeriodoFecha } from "@/lib/filtros-fecha";
 import { DialogoReportePagos } from "@/components/pagos/DialogoReportePagos";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { FileDown, Trash2 } from "lucide-react";
+import { FileDown, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { EncabezadoPagina } from "@/components/comunes/EncabezadoPagina";
 import { SelectorFilas } from "@/components/comunes/SelectorFilas";
@@ -28,7 +30,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { filtrarPorCompania, useApp } from "@/contexto/AppContexto";
-import type { Moneda } from "@/data/tipos";
+import type { Moneda, Pago } from "@/data/tipos";
 import { formatearFecha, formatearMoneda, formatearNumero } from "@/lib/formato";
 import { montoPagoEnMonedaFactura } from "@/lib/calculos";
 import { exportarExcel } from "@/lib/exportar";
@@ -75,6 +77,9 @@ function PaginaPagos() {
     eliminarPago,
     usuario,
   } = useApp();
+
+  const [pagoEditado, setPagoEditado] = useState<Pago | null>(null);
+  const puedeModificarPago = puedeEditarPagosRecibidos(usuario);
 
   const facturasVisibles = filtrarPorCompania(facturasCalculadas, companiaActiva);
   const idsVisibles = new Set(facturasVisibles.map((f) => f.id));
@@ -295,6 +300,11 @@ function PaginaPagos() {
                 <TableCell>{pago.metodo}</TableCell>
                 <TableCell className="text-muted-foreground">{pago.referencia ?? "—"}</TableCell>
                 <TableCell>
+                  {puedeModificarPago ? (
+                    <Button variant="ghost" size="icon" aria-label="Editar pago" onClick={() => setPagoEditado(pago)}>
+                      <Pencil className="size-4" />
+                    </Button>
+                  ) : null}
                   {esAdministrador ? (
                     <Button
                       variant="ghost"
@@ -321,6 +331,7 @@ function PaginaPagos() {
           </TableBody>
         </Table>
       </div>
+      {pagoEditado && puedeModificarPago ? <DialogoEditarPago key={pagoEditado.id} pago={pagoEditado} cerrar={() => setPagoEditado(null)} /> : null}
     </div>
   );
 }

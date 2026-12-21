@@ -304,4 +304,7 @@ export interface Usuario {
   editarCatalogos?: boolean;
   /** Permite subir la plantilla y ajustar los gastos proyectados; solo un administrador lo habilita. */
   editarProyeccionGastos?: boolean;
+  /** Permite editar pagos existentes; Superadmin siempre tiene el privilegio. */
+  editarPagosRecibidos?: boolean;
+  superAdministrador?: boolean;
 }

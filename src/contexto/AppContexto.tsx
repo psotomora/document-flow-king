@@ -1,3 +1,4 @@
+import { puedeEditarPagosRecibidos, type CambiosPagoRecibido } from "@/lib/edicion-pagos";
 import { marcarPagado, puedeMarcarPagado, quitarMarcaPagado } from "@/lib/pago-cash-flow";
 import { validarReferenciaPago } from "@/lib/referencias-pago";
 import { erogacionDeDocumento, validarPagoDocumento, type DatosPagoDocumento } from "@/lib/pago-documento-erogacion";
@@ -220,6 +221,7 @@ interface EstadoApp {
     editarTransferencias?: boolean;
     editarCatalogos?: boolean;
     editarProyeccionGastos?: boolean;
+    editarPagosRecibidos?: boolean;
   }) => Promise<void>;
   actualizarUsuario: (
     id: string,
@@ -242,6 +244,7 @@ interface EstadoApp {
       editarTransferencias?: boolean;
       editarCatalogos?: boolean;
       editarProyeccionGastos?: boolean;
+      editarPagosRecibidos?: boolean;
     },
   ) => Promise<void>;
   eliminarUsuario: (id: string) => Promise<void>;
@@ -249,6 +252,7 @@ interface EstadoApp {
   agregarFactura: (f: Omit<Factura, "id">) => void;
   eliminarFactura: (id: string) => void;
   agregarPago: (p: Omit<Pago, "id">) => Promise<boolean>;
+  actualizarPago: (id: string, cambios: CambiosPagoRecibido) => Promise<boolean>;
   eliminarPago: (id: string) => void;
   agregarErogacion: (e: Omit<Erogacion, "id">) => void;
   actualizarErogacion: (id: string, cambios: Omit<Erogacion, "id">) => void;
@@ -1094,7 +1098,7 @@ export function ProveedorApp({ children }: { children: ReactNode }) {
         }
       },
       crearUsuario: async (datos) => {
-        if (hayApi()) {
+        if (modoApi) {
           await api("/usuarios", { metodo: "POST", cuerpo: datos });
           await recargar();
           return;
@@ -1120,12 +1124,13 @@ export function ProveedorApp({ children }: { children: ReactNode }) {
           editarTransferencias: datos.editarTransferencias ?? false,
           editarCatalogos: datos.editarCatalogos ?? false,
           editarProyeccionGastos: datos.editarProyeccionGastos ?? false,
+          editarPagosRecibidos: datos.editarPagosRecibidos ?? false,
         };
         setUsuarios((prev) => [...prev, nuevo]);
         anotar("Seguridad", datos.nombreUsuario, "Creación", `Perfil: ${datos.perfil}`);
       },
       actualizarUsuario: async (id, cambios) => {
-        if (hayApi()) {
+        if (modoApi) {
           await api(`/usuarios/${id}`, { metodo: "PUT", cuerpo: cambios });
           await recargar();
           return;
@@ -1159,6 +1164,9 @@ export function ProveedorApp({ children }: { children: ReactNode }) {
             : {}),
           ...(cambios.editarProyeccionGastos !== undefined
             ? { editarProyeccionGastos: cambios.editarProyeccionGastos }
+            : {}),
+          ...(cambios.editarPagosRecibidos !== undefined
+            ? { editarPagosRecibidos: cambios.editarPagosRecibidos }
             : {}),
         };
         setUsuarios((prev) =>
@@ -1229,6 +1237,19 @@ export function ProveedorApp({ children }: { children: ReactNode }) {
         return mutar("/pagos", "POST", p, () => {
           setPagos((prev) => [{ ...p, id: nuevoId("p") }, ...prev]);
           anotar("Pagos", p.referencia ?? "Pago", "Creación", `Monto: ${p.monto}`);
+        });
+      },
+      actualizarPago: (id, cambios) => {
+        if (!puedeEditarPagosRecibidos(usuario)) {
+          toast.error("No tiene el privilegio Editar pagos recibidos.");
+          return Promise.resolve(false);
+        }
+        const error = validarReferenciaPago(cambios.referencia);
+        if (error) { toast.error(error); return Promise.resolve(false); }
+        return mutar(`/pagos/${id}`, "PUT", cambios, () => {
+          const anterior = pagos.find((p) => p.id === id);
+          setPagos((prev) => prev.map((p) => p.id === id ? { ...p, ...cambios } : p));
+          anotar("Pagos", anterior?.referencia ?? "Pago", "Modificación", JSON.stringify(cambios), JSON.stringify(anterior));
         });
       },
       eliminarPago: (id) =>
