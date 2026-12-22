@@ -1,6 +1,6 @@
 /** Control de versiones de la aplicación. Actualizar en cada entrega. */
-export const APP_VERSION = "2.3.7";
-export const APP_FECHA_VERSION = "2026-12-21";
+export const APP_VERSION = "2.3.8";
+export const APP_FECHA_VERSION = "2026-12-22";
 export const APP_NOMBRE = "Aplix Cash Flow Insights";
 
 
@@ -12,6 +12,7 @@ export interface EntradaVersion {
 
 /** Historial de versiones mostrado en el pie del menú lateral. */
 export const HISTORIAL_VERSIONES: EntradaVersion[] = [
+  { version: "2.3.8", fecha: "2026-12-22", cambios: ["Erogaciones: filtro por Banco, recordado por usuario, aplicado a la lista, totales y exportación Excel. Actualizar solo la aplicación web; sin API, SQL ni agente."] },
   { version: "2.3.7", fecha: "2026-12-21", cambios: ["Privilegio Editar pagos recibidos después de Ajustar proyección de gastos; Superadmin siempre lo tiene y administradores pueden habilitarlo. Edición auditada de pagos y depósitos existentes. Actualizar web y API 2.0.7; SQL 34 automático, sin agente."] },
   { version: "2.3.6", fecha: "2026-12-19", cambios: ["Documentos por pagar: interruptor Pagado sin movimiento para cambiar el estado sin pedir datos ni registrar erogaciones; Marcar pagado conserva su función actual. Los pagos vinculados se modifican desde su diálogo. Actualizar web y API 2.0.6; sin SQL ni agente."] },
   { version: "2.3.5", fecha: "2026-12-19", cambios: ["Pie del panel izquierdo: muestra únicamente la versión web y la versión real de la API conectada, sin fecha. Solo aplicación web."] },

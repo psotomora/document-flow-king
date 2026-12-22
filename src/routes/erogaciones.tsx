@@ -86,6 +86,7 @@ function PaginaErogaciones() {
   const { erogaciones, bancos, companias, companiaActiva, puedeEditar, esAdministrador, eliminarErogacion, usuario, hoy } =
     useApp();
   const [moneda, setMoneda] = useFiltroGuardado<Moneda | "todas">("erogaciones", "moneda", "todas");
+  const [banco, setBanco] = useFiltroGuardado("erogaciones", "banco", "todos");
   const [proveedor, setProveedor] = useFiltroGuardado("erogaciones", "proveedor", "");
   const [periodo, setPeriodo] = useFiltroGuardado<PeriodoFecha>("erogaciones", "periodo", "mes");
   const [fechaInicio, setFechaInicio] = useFiltroGuardado("erogaciones", "fechaInicio", "");
@@ -101,12 +102,13 @@ function PaginaErogaciones() {
   const filtradas = useMemo(
     () =>
       filtrarPorCompania(erogaciones, companiaActiva).filter((e) => {
+        if (banco !== "todos" && e.bancoId !== banco) return false;
         if (moneda !== "todas" && e.moneda !== moneda) return false;
         if (textoProveedor && !e.proveedor.toLowerCase().includes(textoProveedor)) return false;
         if (!fechaEnPeriodo(e.fecha, periodo, hoy, fechaInicio, fechaFin)) return false;
         return true;
       }),
-    [erogaciones, companiaActiva, moneda, textoProveedor, periodo, fechaInicio, fechaFin, hoy],
+    [erogaciones, companiaActiva, banco, moneda, textoProveedor, periodo, fechaInicio, fechaFin, hoy],
   );
 
 
@@ -147,6 +149,22 @@ function PaginaErogaciones() {
       />
 
       <div className="flex flex-wrap items-end gap-3 rounded-lg border border-border bg-card p-4">
+        <div className="space-y-1.5">
+          <Label htmlFor="e-banco">Banco</Label>
+          <Select value={banco} onValueChange={setBanco}>
+            <SelectTrigger id="e-banco" className="w-56">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todos">Todos los bancos</SelectItem>
+              {bancos.map((b) => (
+                <SelectItem key={b.id} value={b.id}>
+                  {b.nombre}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
         <div className="space-y-1.5">
           <Label>Moneda</Label>
           <Select value={moneda} onValueChange={(v) => setMoneda(v as Moneda | "todas")}>

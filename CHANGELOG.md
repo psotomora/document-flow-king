@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## 2.3.8 - 2026-12-22
+
+- Erogaciones: nuevo filtro Banco con opción «Todos los bancos»; conserva la selección por usuario y se combina con los filtros existentes.
+- La lista, los totales USD/CRC y la exportación Excel siguen el banco seleccionado.
+- Producción: actualizar solo la aplicación web. Sin cambios en API, SQL ni agente.
+
 ## 2.3.7 - 2026-12-21
 
 - Nuevo privilegio «Editar pagos recibidos» después de «Ajustar proyección de gastos»; Superadmin siempre lo tiene y administradores pueden habilitarlo para sí mismos y otros usuarios de su empresa.
